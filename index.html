@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GeoBet — Conquiers le monde</title>
+<style>
+  :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  *:focus,*:focus-visible{outline:none!important;box-shadow:none!important}
+  .app{position:relative;width:100vw;height:100vh;overflow:hidden}
+  #stage{position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(ellipse at 40% 50%,#0c1f3f 0,#040811 75%)}
+  #globe{position:absolute;inset:0;width:100%;height:100%}
+  .sphere{fill:#06182c;stroke:#3b82c4;stroke-width:1.4}
+  .zoom{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;z-index:4}
+  .zoom button{width:40px;height:40px;font-size:20px;background:#0f1626cc;backdrop-filter:blur(6px)}
+  .hint{position:absolute;left:16px;top:16px;color:var(--mut);font-size:12px;background:#0b1220cc;backdrop-filter:blur(6px);padding:8px 12px;border-radius:8px;border:1px solid var(--line);pointer-events:none;z-index:4}
+  #toggleAside{position:absolute;right:386px;top:16px;z-index:6;background:#0f1626dd;backdrop-filter:blur(6px);transition:right .3s ease}
+  #toggleAside.collapsed{right:16px}
+  #tip{position:fixed;pointer-events:none;background:#0b1220f2;border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-size:12px;display:none;z-index:10}
+  aside{position:absolute;top:0;right:0;bottom:0;width:370px;max-width:92vw;overflow-y:auto;background:var(--panel);backdrop-filter:blur(12px);border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px;z-index:5;transition:transform .3s ease}
+  aside.hidden{transform:translateX(100%)}
+  h1{font-size:18px;margin:0}h1 span{color:var(--gold)}
+  h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .money{font-size:28px;font-weight:700;color:var(--gold)}
+  .mut{color:var(--mut);font-size:12px}
+  button{background:#22304f;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+  button:hover:not(:disabled){background:#2c3d63}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .primary{background:var(--gold);color:#241a00;border-color:var(--gold);font-weight:700}
+  .primary:hover:not(:disabled){background:#ffd75e}
+  .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  input[type=number],input[type=text],input[type=password]{background:#0b1220;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+  input[type=number]{width:90px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+  #wheelWrap{position:relative;width:220px;height:220px;margin:4px auto 10px}
+  #wheel{width:220px;height:220px;transition:transform 4.2s cubic-bezier(.12,.6,.1,1)}
+  #ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);border:11px solid transparent;border-top:20px solid #fff;border-bottom:0;filter:drop-shadow(0 2px 2px #000)}
+  #owned{display:flex;flex-wrap:wrap;gap:5px}
+  #owned span{background:#22304f;border-radius:6px;padding:2px 7px;font-size:12px;cursor:pointer}
+  #log,#board{margin:0;padding:0;list-style:none;font-size:12px;color:var(--mut)}
+  #log li,#board li{padding:3px 0;border-bottom:1px solid #1a2540}
+  #log b,#board b{color:var(--tx)}
+  #board li{display:flex;justify-content:space-between;gap:8px}
+  #toasts{position:fixed;left:16px;bottom:68px;display:flex;flex-direction:column;gap:6px;z-index:9;max-width:320px}
+  .toast{background:#0b1220ee;border:1px solid var(--line);border-left:4px solid var(--gold);padding:8px 12px;border-radius:8px;font-size:13px}
+  .toast.r{border-left-color:var(--red)}.toast.g{border-left-color:var(--grn)}
+  .up{color:var(--grn)}.down{color:var(--red)}
+  #login{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#050912ee;backdrop-filter:blur(8px);padding:16px}
+  #login .card{width:340px;max-width:100%;display:flex;flex-direction:column;gap:10px}
+  #login input{width:100%;box-sizing:border-box}
+  #err{color:var(--red);font-size:12px;min-height:16px}
+  #evt{display:none;background:#2a2410;border:1px solid var(--gold);border-radius:10px;padding:8px 10px;font-size:12px}
+  #adm textarea,#adm select{width:100%;box-sizing:border-box;background:#0b1220;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+  #adm textarea{resize:vertical;min-height:60px}
+  #adm .sec{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+  #adm .sec:first-of-type{border-top:0}
+  .danger{background:#5a1a24;border-color:var(--red)}
+  .sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .swb{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}
+  .swb.on{border-color:#fff}.swb:disabled{opacity:.25}
+  .swc{width:30px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+  #alock input{width:100%;box-sizing:border-box}
+  #msgBox{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:15;max-width:min(480px,90vw);background:#0b1220f5;border:1px solid var(--gold);border-radius:12px;padding:12px 14px;display:none}
+  @media(max-width:800px){
+    aside{top:auto;left:0;right:0;bottom:0;width:100%;max-width:100%;height:54vh;border-left:0;border-top:1px solid var(--line)}
+    aside.hidden{transform:translateY(100%)}
+    #toggleAside{right:16px;top:auto;bottom:calc(54vh + 12px)}
+    #toggleAside.collapsed{bottom:16px}
+    .hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="stage">
+    <div id="globe"></div>
+    <div class="hint">Glisse pour tourner · molette ou +/− pour zoomer · clique un pays</div>
+    <div class="zoom"><button id="zi">+</button><button id="zo">−</button></div>
+  </div>
+  <button id="toggleAside">Masquer le panneau</button>
+  <aside id="sidebar">
+    <h1>Geo<span>Bet</span> — Conquiers le monde</h1>
+    <div class="card">
+      <div class="mut">Joueur : <b id="who" style="color:var(--tx)">—</b></div>
+      <div class="money" id="money">0 €</div>
+      <div class="mut">+100 € chaque jour · prochain gain dans <b id="next">--:--:--</b></div>
+    </div>
+    <div class="card" id="myColCard" style="display:none"><h3>Choisis ta couleur (définitif)</h3><div id="mySw" class="sw"></div></div>
+    <div id="evt"></div>
+    <div class="card" id="sel"><h3>Pays</h3><div class="mut">Clique un pays sur le globe.</div></div>
+    <div class="card">
+      <h3>Roue de la fortune</h3>
+      <div id="wheelWrap"><div id="ptr"></div><canvas id="wheel" width="440" height="440"></canvas></div>
+      <div class="row">
+        <input type="number" id="stake" min="1" value="10" step="1">
+        <button id="half">½</button><button id="dbl">×2</button><button id="all">Tout</button>
+        <button class="primary" id="spin" style="margin-left:auto">Tourner</button>
+      </div>
+      <div class="mut" style="margin-top:6px">Gains possibles : ×0, ×0,5, ×1, ×1,5, ×2, ×3, ×4.</div>
+    </div>
+    <div class="card"><h3>Classement</h3><ul id="board"></ul></div>
+    <div class="card"><h3>Tes pays (<span id="cnt">0</span>)</h3><div id="owned"></div></div>
+    <div class="card"><h3>Journal de tous les joueurs</h3><ul id="log"></ul></div>
+    <div class="card" id="adm" style="display:none">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">🛠 Administration</h3><span class="row"><button id="achg">Mot de passe</button><button id="alockb">Verrouiller</button></span></div>
+      <div class="sec"><b>📢 Message à tous les joueurs</b><textarea id="amsg" maxlength="280" placeholder="Ton message…"></textarea><button class="primary" id="asend">Envoyer</button></div>
+      <div class="sec"><b>🎉 Événement saisonnier</b><select id="aevt"></select>
+        <select id="adur"><option value="1">1 heure</option><option value="6">6 heures</option><option value="24" selected>24 heures</option><option value="72">3 jours</option><option value="168">7 jours</option></select>
+        <div class="row"><button class="primary" id="astart">Lancer</button><button id="astop">Arrêter</button></div></div>
+      <div class="sec"><b>🎁 Cadeau à tous</b><div class="row"><input type="number" id="agift" min="1" value="50"><button id="agiftgo">Offrir</button></div></div>
+      <div class="sec"><b>⚠️ Remise à zéro générale</b>
+        <label class="mut"><input type="checkbox" id="rj"> Vider aussi le journal</label>
+        <label class="mut"><input type="checkbox" id="rp"> Supprimer aussi les pseudos</label>
+        <button class="danger" id="areset">Tout remettre à zéro</button></div>
+    </div>
+    <div class="row"><button id="admOpen" style="display:none">🔒 Administration</button><button id="reset">Recommencer à zéro</button><button id="logout" style="display:none">Se déconnecter</button></div>
+  </aside>
+</div>
+<div id="login"><div class="card">
+  <h1>Geo<span>Bet</span></h1>
+  <div id="loginMsg" class="mut">Connexion…</div>
+  <div id="authBtns" style="display:none;flex-direction:column;gap:8px">
+    <button class="primary" id="gBtn">Se connecter avec Google</button>
+    <button id="guestBtn">Jouer en invité</button>
+    <div class="mut">Invité : ton compte reste lié à ce navigateur. Avec Google, tu le retrouves sur tous tes appareils.</div>
+    <div id="authErr" style="color:var(--red);font-size:12px"></div>
+  </div>
+  <form id="loginForm" style="display:none;flex-direction:column;gap:10px" onsubmit="return false">
+    <label class="mut" for="pseudo">Choisis ton pseudo (2 à 16 caractères)</label>
+    <input type="text" id="pseudo" maxlength="16" autocomplete="off">
+    <div class="mut">Choisis ta couleur de pays (définitive : elle ne pourra plus être modifiée)</div><div id="regSw" class="sw"></div>
+    <div id="err"></div>
+    <button class="primary" id="go" type="button">Entrer dans la partie</button>
+  </form>
+</div></div>
+<div id="alock" style="display:none;position:fixed;inset:0;z-index:25;align-items:center;justify-content:center;background:#050912ee;backdrop-filter:blur(8px);padding:16px"><div class="card" style="width:340px;max-width:100%;display:flex;flex-direction:column;gap:10px">
+  <h3 id="atitle" style="margin:0">Administration</h3><div class="mut" id="ahelp"></div>
+  <input type="password" id="apw" placeholder="Mot de passe" autocomplete="off">
+  <input type="password" id="apw2" placeholder="Confirme le mot de passe" autocomplete="off" style="display:none">
+  <div id="aerr" style="color:var(--red);font-size:12px;min-height:16px"></div>
+  <div class="row"><button class="primary" id="aok">Valider</button><button id="acancel">Annuler</button></div>
+</div></div>
+<div id="cfm" style="display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;background:#050912ee;padding:16px"><div class="card" style="width:340px;max-width:100%;display:flex;flex-direction:column;gap:12px">
+  <div id="cfmT"></div><div class="row"><button class="primary" id="cfmY">Confirmer</button><button id="cfmN">Annuler</button></div>
+</div></div>
+<div id="msgBox"></div><div id="tip"></div><div id="toasts"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.17/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/1.6.9/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/datamaps/0.5.9/datamaps.world.min.js"></script>
+<script>
+(function(){
+  const BIG=["USA","CHN","RUS","IND","BRA","CAN","AUS","DEU","FRA","GBR","JPN","ITA","ESP","MEX","IDN","SAU","ARG","ZAF","TUR","KOR"];
+  const MULT=[0,1.5,2,0.5,3,0,2,1,4,1.5,0,2];
+  const MCOL={0:"#7a1f2b",0.5:"#c2742a",1:"#56627f",1.5:"#2b8a78",2:"#2f9e6b",3:"#1f8fa8",4:"#d4a017"};
+  const LAND_COLOR="#1e3354",BORDER_COLOR="#3b5278";
+  const $=s=>document.querySelector(s);
+  const r2=x=>Math.round(x*100)/100;
+  const eur=x=>x.toLocaleString("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:2});
+  const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const base=id=>Math.round((40+hash(id)%260)*(BIG.includes(id)?2.2:1));
+  const today=()=>new Date().toLocaleDateString("sv-SE");
+  const fmtM=m=>String(m).replace(".",",");
+
+  if(typeof Datamap==="undefined"){$("#loginMsg").textContent="Impossible de charger le globe (bibliothèques bloquées).";return;}
+
+  let db=null,uid=null,me=null,P={},C={},J=[],ready=false,EV=null,AM=null,admin=false,owner=false,lastMsg=0,evtWas=false;
+  try{lastMsg=+localStorage.getItem("geobet-msg")||0}catch(e){}
+  let sel=null,map,proj,path,k=1,moved=0,idleUntil=0,spinning=false,rot=0,names={},dailyBusy=false;
+
+  const price=id=>(C[id]&&C[id].p)||base(id);
+  const ownerOf=id=>C[id]?C[id].o:null;
+  const nameOf=o=>o===uid?"Toi":((C_name(o))||"?");
+  function C_name(o){if(P[o])return P[o].n;for(const id in C)if(C[id].o===o)return C[id].n;return null}
+  const EVENTS={
+    soldes:{name:"❄️ Soldes d’hiver",desc:"Conquêtes à −30 %",cm:.7,wb:1},
+    inflation:{name:"💥 Inflation",desc:"Conquêtes à +50 %",cm:1.5,wb:1},
+    roue:{name:"🎄 Roue enchantée",desc:"Gains de la roue ×1,5",cm:1,wb:1.5},
+    fete:{name:"🎆 Grande fête",desc:"Conquêtes −20 % et gains de la roue ×1,25",cm:.8,wb:1.25}
+  };
+  $("#aevt").innerHTML=Object.keys(EVENTS).map(k=>'<option value="'+k+'">'+EVENTS[k].name+' — '+EVENTS[k].desc+'</option>').join("");
+  const evtActive=()=>!!(EV&&EV.until>Date.now()&&EVENTS[EV.k]);
+  const cmult=()=>evtActive()?EVENTS[EV.k].cm:1;
+  const wmult=()=>evtActive()?EVENTS[EV.k].wb:1;
+  function cost0(id){const o=ownerOf(id);if(o===uid)return null;return o?Math.ceil(price(id)*1.15):price(id)}
+  function cost(id){const c=cost0(id);return c==null?null:Math.ceil(c*cmult())}
+  function renderEvt(){
+    const b=$("#evt");
+    if(!evtActive()){b.style.display="none";return}
+    const e=EVENTS[EV.k],t=Math.max(0,Math.floor((EV.until-Date.now())/1000)),h=Math.floor(t/3600),mi=Math.floor(t%3600/60);
+    b.style.display="block";
+    b.innerHTML="<b>"+e.name+"</b> — "+e.desc+'<br><span class="mut">Fin dans '+(h>=24?Math.floor(h/24)+" j "+h%24+" h":h+" h "+mi+" min")+"</span>";
+  }
+  function onMsg(m){
+    if(!ready||!m||!m.ts||m.ts<=lastMsg||Date.now()-m.ts>864e5)return;
+    lastMsg=m.ts;try{localStorage.setItem("geobet-msg",String(m.ts))}catch(e){}
+    const b=$("#msgBox");
+    b.innerHTML='<b>📢 Message de l’administrateur</b><div style="margin:6px 0"></div><button id="msgOk">OK</button>';
+    b.children[1].textContent=m.text;b.style.display="block";
+    $("#msgOk").onclick=()=>{b.style.display="none"};
+  }
+  const adminLog=t=>db.collection("journal").add({ts:Date.now(),n:"📢 Admin",u:uid,t:t});
+  const PALETTE=["#f5c542","#ff4d5e","#3ddc97","#4dabf7","#9775fa","#e8590c","#f783ac","#a9e34b","#22d3ee","#b08968","#e9ecef"];
+  const HEX=/^#[0-9a-f]{6}$/i;
+  const ownerColor=o=>{const c=P[o]&&P[o].c;return HEX.test(c||"")?c:(o===uid?"#f5c542":"hsl("+(hash(o)%360)+",65%,52%)")};
+  const rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
+  const cdist=(a,b)=>{const x=rgb(a),y=rgb(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
+  function colorErr(c){
+    if(!HEX.test(c||""))return "Couleur invalide.";
+    if(cdist(c,LAND_COLOR)<60)return "Trop proche de la couleur des terres libres.";
+    for(const u in P)if(u!==uid&&HEX.test(P[u].c||"")&&cdist(c,P[u].c)<55)return "Trop proche de la couleur de "+P[u].n+".";
+    return null;
+  }
+  function swatches(box,cur,pick){
+    box.innerHTML="";const cl=(cur||"").toLowerCase();
+    PALETTE.forEach(c=>{
+      const b=document.createElement("button"),err=colorErr(c);
+      b.type="button";b.className="swb"+(c===cl?" on":"");b.style.background=c;
+      if(err&&c!==cl){b.disabled=true;b.title=err}
+      b.onclick=()=>pick(c);box.appendChild(b);
+    });
+    const i=document.createElement("input");i.type="color";i.className="swc";i.title="Couleur personnalisée";
+    i.value=HEX.test(cur||"")?cur:"#ffffff";i.onchange=()=>pick(i.value.toLowerCase());box.appendChild(i);
+  }
+  let swSig="",regColor=null;
+  function renderMySw(){
+    if(!me)return;
+    const need=!HEX.test(me.c||"");$("#myColCard").style.display=need?"block":"none";if(!need)return;
+    const sig=(me.c||"")+"|"+Object.keys(P).map(u=>u+(P[u].c||"")).join(",");
+    if(sig===swSig)return;swSig=sig;
+    swatches($("#mySw"),me.c,c=>{const e=colorErr(c);if(e){toast(e,"r");swSig="";renderMySw();return}askConfirm("Cette couleur sera définitive, tu ne pourras plus la changer. Confirmer ?").then(ok=>{if(ok&&!HEX.test(me.c||""))savePlayer({c:c});else{swSig="";renderMySw()}})});
+  }
+  function renderReg(){
+    if(!regColor)return;
+    swatches($("#regSw"),regColor,c=>{regColor=c;renderReg()});
+  }
+  const colorOf=id=>{const o=ownerOf(id);return o?ownerColor(o):LAND_COLOR};
+
+  function toast(t,c){const d=document.createElement("div");d.className="toast "+(c||"");d.textContent=t;$("#toasts").appendChild(d);setTimeout(()=>d.remove(),4500)}
+  function log(t){if(!db||!me)return;db.collection("journal").add({ts:Date.now(),n:me.n,u:uid,t:t}).catch(()=>{})}
+  function savePlayer(f){Object.assign(me,f);return db.doc("players/"+uid).update(f).catch(()=>toast("Erreur de sauvegarde","r"))}
+
+  /* ---------- Panneau ---------- */
+  $("#toggleAside").onclick=function(){
+    const hidden=$("#sidebar").classList.toggle("hidden");
+    this.classList.toggle("collapsed",hidden);
+    this.textContent=hidden?"Afficher le panneau":"Masquer le panneau";
+    fit();
+  };
+
+  /* ---------- Globe ---------- */
+  const offset=()=>(window.innerWidth>800&&!$("#sidebar").classList.contains("hidden"))?-185:0;
+  map=new Datamap({
+    element:$("#globe"),scope:"world",fills:{defaultFill:LAND_COLOR},
+    geographyConfig:{highlightOnHover:false,popupOnHover:false,borderColor:BORDER_COLOR,borderWidth:.6},
+    setProjection:function(el){
+      const w=el.offsetWidth,h=el.offsetHeight;
+      proj=d3.geo.orthographic().clipAngle(90).rotate([-5,-35]).translate([w/2+offset(),h/2]).scale(Math.min(w,h)/2*.95);
+      path=d3.geo.path().projection(proj);
+      return {path:path,projection:proj};
+    }
+  });
+  map.svg.insert("path",":first-child").datum({type:"Sphere"}).attr("class","sphere");
+  const subs=map.svg.selectAll(".datamaps-subunit");
+  subs.each(d=>{if(d.id&&d.id.length===3&&d.properties&&d.properties.name)names[d.id]=d.properties.name});
+
+  function redraw(){map.svg.selectAll("path.sphere,.datamaps-subunit").attr("d",path)}
+  function fit(){
+    const el=$("#globe"),w=el.offsetWidth,h=el.offsetHeight;
+    map.svg.attr("width",w).attr("height",h);
+    proj.translate([w/2+offset(),h/2]).scale(Math.min(w,h)/2*.95*k);
+    redraw();
+  }
+  function paint(){
+    subs.style("fill",d=>colorOf(d.id))
+        .style("stroke",d=>d.id===sel?"#ffffff":BORDER_COLOR)
+        .style("stroke-width",d=>d.id===sel?1.8:.6);
+  }
+  const tip=$("#tip");
+  subs.on("mousemove",function(d){
+    const e=d3.event,o=ownerOf(d.id);
+    tip.style.display="block";tip.style.left=(e.clientX+14)+"px";tip.style.top=(e.clientY+14)+"px";
+    tip.innerHTML="<b>"+esc(names[d.id]||"?")+"</b><br>"+(o?esc(nameOf(o)):"Libre")+" · "+eur(price(d.id));
+  }).on("mouseout",()=>{tip.style.display="none"})
+    .on("click",d=>{if(moved>4||!names[d.id])return;sel=d.id;paint();ui()});
+
+  map.svg.call(d3.behavior.drag()
+    .on("dragstart",()=>{moved=0})
+    .on("drag",()=>{
+      const r=proj.rotate(),e=d3.event;
+      moved+=Math.abs(e.dx)+Math.abs(e.dy);
+      idleUntil=Date.now()+4000;
+      proj.rotate([r[0]+e.dx*.35/k,Math.max(-85,Math.min(85,r[1]-e.dy*.35/k))]);
+      redraw();
+    }));
+  map.svg.on("wheel.zoom",()=>{d3.event.preventDefault();k=Math.max(.6,Math.min(7,k*(d3.event.deltaY<0?1.1:.9)));fit()});
+  $("#zi").onclick=()=>{k=Math.min(7,k*1.25);fit()};
+  $("#zo").onclick=()=>{k=Math.max(.6,k/1.25);fit()};
+  window.addEventListener("resize",fit);
+  setInterval(()=>{
+    if(Date.now()>idleUntil&&!spinning){const r=proj.rotate();proj.rotate([r[0]+.25,r[1]]);redraw()}
+  },60);
+
+  /* ---------- Revenu quotidien ---------- */
+  function daily(){
+    if(!ready||!me||dailyBusy)return;
+    const n=Math.round((Date.parse(today())-Date.parse(me.d))/864e5);
+    if(n>0){
+      dailyBusy=true;
+      savePlayer({m:r2(me.m+100*n),d:today()}).then(()=>{
+        dailyBusy=false;toast("+"+100*n+" € de revenu quotidien","g");log("a touché "+100*n+" € de revenu quotidien");ui();
+      });
+    }
+  }
+
+  /* ---------- Actions ---------- */
+  async function buy(){
+    const id=sel,c=cost(id);if(!id||c==null||!ready)return;
+    if(me.m<c)return toast("Fonds insuffisants — tente la roue !","r");
+    const prev=C[id]; // copie de l'ancien propriétaire
+    try{
+      await db.doc("countries/"+id).set({o:uid,n:me.n,p:cost0(id)});
+      await savePlayer({m:r2(me.m-c)});
+      if(prev&&prev.o){ // l'ancien propriétaire encaisse
+        const s=await db.doc("players/"+prev.o).get();
+        if(s.exists)await db.doc("players/"+prev.o).update({m:r2((s.data().m||0)+c)});
+      }
+      log(prev?"a racheté "+names[id]+" à "+prev.n+" pour "+eur(c):"a conquis "+names[id]+" pour "+eur(c));
+      toast(names[id]+" est à toi !","g");
+    }catch(e){toast("Achat impossible, réessaie.","r")}
+  }
+  async function sell(){
+    const id=sel;if(!id||ownerOf(id)!==uid)return;
+    const p=price(id);
+    try{
+      await db.doc("countries/"+id).delete();
+      await savePlayer({m:r2(me.m+p)});
+      log("a vendu "+names[id]+" pour "+eur(p));
+    }catch(e){toast("Vente impossible, réessaie.","r")}
+  }
+
+  /* ---------- Interface ---------- */
+  function ui(){
+    if(!me)return;
+    renderEvt();renderMySw();
+    $("#who").textContent=me.n;
+    $("#money").textContent=eur(me.m);
+    const box=$("#sel");
+    if(!sel){box.innerHTML='<h3>Pays</h3><div class="mut">Clique un pays sur le globe.</div>'}
+    else{
+      const o=ownerOf(sel),p=price(sel),c=cost(sel);
+      box.innerHTML='<h3>Pays sélectionné</h3><div style="font-size:18px;font-weight:700">'+esc(names[sel])+'</div>'
+        +'<div><span class="dot" style="background:'+(o?ownerColor(o):LAND_COLOR)+'"></span>Propriétaire : <b>'+(o?esc(nameOf(o)):"Libre")+'</b></div>'
+        +'<div>Valeur : <b>'+eur(p)+'</b></div>'
+        +(c==null?'<div class="row" style="margin-top:8px"><button id="sellBtn">Vendre pour '+eur(p)+'</button></div>'
+                 :'<div class="row" style="margin-top:8px"><button class="primary" id="buyBtn"'+(me.m<c?" disabled":"")+'>'+(o?"Racheter":"Conquérir")+' — '+eur(c)+'</button></div>'
+                  +(o?'<div class="mut" style="margin-top:4px">Rachat = valeur +15 %. L’ancien propriétaire encaisse.</div>':""));
+      const b=$("#buyBtn"),s=$("#sellBtn");if(b)b.onclick=buy;if(s)s.onclick=sell;
+    }
+    const mine=Object.keys(C).filter(x=>C[x].o===uid&&names[x]);
+    $("#cnt").textContent=mine.length;
+    $("#owned").innerHTML=mine.length?"":'<span class="mut" style="background:none;cursor:default">Aucun pays pour l’instant.</span>';
+    mine.forEach(id=>{const s=document.createElement("span");s.textContent=names[id];s.onclick=()=>{sel=id;paint();ui()};$("#owned").appendChild(s)});
+    const cnt={};Object.keys(C).forEach(id=>{const o=C[id].o;cnt[o]=(cnt[o]||0)+1});
+    const rows=Object.keys(P).map(u=>({u:u,n:P[u].n,c:cnt[u]||0,m:P[u].m||0})).sort((a,b)=>b.c-a.c||b.m-a.m).slice(0,10);
+    $("#board").innerHTML=rows.map((r,i)=>'<li><span>'+(i+1)+'. <span class="dot" style="background:'+ownerColor(r.u)+'"></span><b>'+esc(r.n)+'</b></span><span>'+r.c+' pays</span></li>').join("");
+    $("#log").innerHTML=J.map(x=>'<li><span class="mut">'+new Date(x.ts).toLocaleString("fr-FR")+'</span><br><b>'+esc(x.n)+'</b> '+esc(x.t)+'</li>').join("");
+  }
+
+  function tickClock(){
+    const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);
+    const s=Math.floor((m-n)/1000),p=v=>String(v).padStart(2,"0");
+    $("#next").textContent=p(Math.floor(s/3600))+":"+p(Math.floor(s%3600/60))+":"+p(s%60);
+    const a=evtActive();if(a!==evtWas){evtWas=a;ui()}
+    renderEvt();daily();
+  }
+
+  /* ---------- Roue ---------- */
+  (function(){
+    const c=$("#wheel").getContext("2d"),R=210,step=Math.PI*2/MULT.length;
+    MULT.forEach((m,i)=>{
+      const a=-Math.PI/2+i*step;
+      c.beginPath();c.moveTo(220,220);c.arc(220,220,R,a,a+step);c.closePath();
+      c.fillStyle=MCOL[m];c.fill();c.strokeStyle="#0b1220";c.lineWidth=3;c.stroke();
+      c.save();c.translate(220,220);c.rotate(a+step/2);c.fillStyle="#fff";c.font="bold 28px system-ui,sans-serif";c.textAlign="right";
+      c.fillText("×"+fmtM(m),R-22,10);c.restore();
+    });
+    c.beginPath();c.arc(220,220,26,0,7);c.fillStyle="#0b1220";c.fill();
+  })();
+
+  function setStake(v){const m=me?Math.floor(me.m):1;$("#stake").value=Math.max(1,Math.min(m,Math.floor(v)))||1}
+  $("#half").onclick=()=>setStake($("#stake").value/2);
+  $("#dbl").onclick=()=>setStake($("#stake").value*2);
+  $("#all").onclick=()=>setStake(me?me.m:1);
+  $("#spin").onclick=()=>{
+    if(spinning||!ready)return;
+    const stake=Math.floor(+$("#stake").value);
+    if(!(stake>=1))return toast("Mise minimale : 1 €","r");
+    if(stake>me.m)return toast("Tu n’as pas assez d’argent pour cette mise.","r");
+    spinning=true;$("#spin").disabled=true;
+    savePlayer({m:r2(me.m-stake)});ui();
+    const i=Math.floor(Math.random()*MULT.length),center=i*30+15;
+    rot=rot+360*5+(((360-center-(rot%360))%360)+360)%360;
+    $("#wheel").style.transform="rotate("+rot+"deg)";
+    setTimeout(()=>{
+      const m=MULT[i],em=m>1?r2(m*wmult()):m,win=r2(stake*em);
+      savePlayer({m:r2(me.m+win)});
+      if(m===0)toast("Perdu ! −"+eur(stake),"r");
+      else if(win>stake){toast("Gagné ! +"+eur(win-stake)+" (×"+fmtM(em)+")","g");if(m>=4)log("a décroché ×4 à la roue : +"+eur(win-stake))}
+      else toast("Roue ×"+fmtM(m)+" : tu récupères "+eur(win));
+      spinning=false;$("#spin").disabled=false;ui();
+    },4400);
+  };
+
+  $("#reset").onclick=async()=>{
+    if(!ready||!(await askConfirm("Rendre tous tes pays et recommencer avec 100 € ?")))return;
+    try{
+      for(const id of Object.keys(C))if(C[id].o===uid)await db.doc("countries/"+id).delete();
+      await savePlayer({m:100,d:today()});
+      log("a recommencé à zéro");
+    }catch(e){toast("Réinitialisation impossible.","r")}
+  };
+
+  /* ---------- Connexion & synchronisation ---------- */
+  function showForm(){
+    $("#loginMsg").textContent="Bienvenue ! Choisis le pseudo sous lequel tu conquerras le monde.";
+    regColor=PALETTE.find(c=>!colorErr(c))||PALETTE[0];renderReg();
+    $("#loginForm").style.display="flex";$("#pseudo").focus();
+  }
+  async function register(){
+    const v=$("#pseudo").value.trim().replace(/\s+/g," ");
+    const bad=m=>{$("#err").textContent=m};
+    if(!/^[\p{L}\p{N}_\- ]{2,16}$/u.test(v))return bad("2 à 16 caractères : lettres, chiffres, espace, - ou _.");
+    if(Object.keys(P).some(u=>P[u].n.toLowerCase()===v.toLowerCase()))return bad("Ce pseudo est déjà pris.");
+    const ce=colorErr(regColor);if(ce)return bad(ce);
+    $("#go").disabled=true;
+    try{
+      await db.doc("players/"+uid).set({n:v,m:100,d:today(),c:regColor});
+      me={n:v,m:100,d:today(),c:regColor};
+      await db.collection("journal").add({ts:Date.now(),n:v,u:uid,t:"a rejoint la partie"});
+      enter();
+    }catch(e){bad("Inscription impossible (droits d’écriture requis).");$("#go").disabled=false}
+  }
+  function enter(){ready=true;$("#login").style.display="none";daily();paint();ui();fit();onMsg(AM)}
+  $("#go").onclick=register;
+  $("#pseudo").addEventListener("keydown",e=>{if(e.key==="Enter")register()});
+
+  const AUTHDOC=()=>db.doc("data/users/"+uid+"/adminauth");
+  const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+  const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+  async function pwHash(pw,salt){
+    const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+    return b64(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:salt,iterations:200000},key,256));
+  }
+  let amode="login",fails=0,lt=null;
+  function openAuth(mode){
+    amode=mode;$("#apw").value="";$("#apw2").value="";$("#aerr").textContent="";
+    $("#atitle").textContent=mode==="login"?"Accès administrateur":mode==="create"?"Crée ton mot de passe admin":"Nouveau mot de passe";
+    $("#ahelp").textContent=mode==="login"?"Entre ton mot de passe pour déverrouiller l’administration.":"8 caractères minimum. Il n’est jamais stocké en clair.";
+    $("#apw2").style.display=mode==="login"?"none":"block";
+    $("#alock").style.display="flex";$("#apw").focus();
+  }
+  function unlock(){admin=true;$("#alock").style.display="none";$("#adm").style.display="block";$("#admOpen").style.display="none";clearTimeout(lt);lt=setTimeout(lockAdmin,9e5)}
+  function lockAdmin(){admin=false;clearTimeout(lt);$("#adm").style.display="none";$("#admOpen").style.display=owner?"inline-block":"none"}
+  async function submitAuth(){
+    const err=m=>{$("#aerr").textContent=m},pw=$("#apw").value;
+    if(!owner||!db)return err("Accès refusé.");
+    if(!(window.crypto&&crypto.subtle))return err("Chiffrement indisponible dans ce navigateur.");
+    $("#aok").disabled=true;
+    try{
+      if(amode==="login"){
+        const sn=await AUTHDOC().get();
+        if(!sn.exists){$("#aok").disabled=false;return openAuth("create")}
+        const d=sn.data(),h=await pwHash(pw,unb64(d.s));
+        if(h===d.h){fails=0;unlock()}
+        else{fails++;await new Promise(r=>setTimeout(r,Math.min(1000*fails,8000)));err("Mot de passe incorrect.")}
+      }else if(pw.length<8)err("8 caractères minimum.");
+      else if(pw!==$("#apw2").value)err("Les deux mots de passe diffèrent.");
+      else{
+        const salt=crypto.getRandomValues(new Uint8Array(16));
+        await AUTHDOC().set({s:b64(salt),h:await pwHash(pw,salt)});
+        if(amode==="create")unlock();else{$("#alock").style.display="none";toast("Mot de passe modifié","g")}
+      }
+    }catch(e){err("Erreur, réessaie.")}
+    $("#aok").disabled=false;
+  }
+  $("#admOpen").onclick=async()=>{if(!owner)return;try{const sn=await AUTHDOC().get();openAuth(sn.exists?"login":"create")}catch(e){openAuth("login")}};
+  $("#aok").onclick=submitAuth;$("#acancel").onclick=()=>{$("#alock").style.display="none"};
+  $("#alockb").onclick=lockAdmin;$("#achg").onclick=()=>openAuth("change");
+  $("#apw").addEventListener("keydown",e=>{if(e.key==="Enter"&&amode==="login")submitAuth()});
+  const errT=e=>e?((e.code?e.code+" : ":"")+(e.message||"")||String(e)):"inconnue";
+  const denied=e=>toast("Échec — "+errT(e),"r");
+  function askConfirm(t){return new Promise(res=>{const m=$("#cfm");$("#cfmT").textContent=t;m.style.display="flex";const done=v=>{m.style.display="none";res(v)};$("#cfmY").onclick=()=>done(true);$("#cfmN").onclick=()=>done(false)})}
+  $("#asend").onclick=async()=>{
+    const t=$("#amsg").value.trim();if(!t||!admin)return;
+    try{await db.doc("admin/msg").set({ts:Date.now(),text:t});await adminLog(t);$("#amsg").value="";toast("Message envoyé à tous","g")}catch(e){denied(e)}
+  };
+  $("#astart").onclick=async()=>{
+    if(!admin)return;const k=$("#aevt").value,e=EVENTS[k],h=+$("#adur").value;
+    try{await db.doc("admin/event").set({k:k,cm:e.cm,wb:e.wb,until:Date.now()+h*36e5});await adminLog("a lancé l’événement "+e.name+" ("+e.desc+")");toast("Événement lancé","g")}catch(x){denied(x)}
+  };
+  $("#astop").onclick=async()=>{
+    if(!admin||!evtActive())return;const nm=EVENTS[EV.k].name;
+    try{await db.doc("admin/event").set({k:EV.k,cm:1,wb:1,until:0});await adminLog("a mis fin à l’événement "+nm);toast("Événement arrêté","g")}catch(x){denied(x)}
+  };
+  $("#agiftgo").onclick=async()=>{
+    const a=Math.floor(+$("#agift").value);if(!admin||!(a>=1)||!(await askConfirm("Offrir "+eur(a)+" à chaque joueur ?")))return;
+    try{await Promise.all(Object.keys(P).map(u=>db.doc("players/"+u).update({m:r2((P[u].m||0)+a)})));await adminLog("a offert "+eur(a)+" à chaque joueur 🎁");toast("Cadeau distribué","g")}catch(e){denied(e)}
+  };
+  $("#areset").onclick=async()=>{
+    if(!admin||!(await askConfirm("Remettre TOUT LE MONDE à zéro ? Action définitive.")))return;
+    const wipeP=$("#rp").checked,wipeJ=$("#rj").checked;
+    try{
+      await Promise.all(Object.keys(C).map(id=>db.doc("countries/"+id).delete()));
+      await Promise.all(Object.keys(P).map(u=>wipeP?db.doc("players/"+u).delete():db.doc("players/"+u).update({m:100,d:today()})));
+      if(wipeJ){const j=await db.collection("journal").get();await Promise.all(j.docs.map(d=>db.doc("journal/"+d.id).delete()))}
+      await adminLog("a remis la partie à zéro"+(wipeP?" (pseudos effacés)":""));toast("Partie remise à zéro","g");
+    }catch(e){denied(e)}
+  };
+
+  async function boot(){
+    const fail=m=>{$("#loginMsg").textContent=m};
+    const cfg=window.FIREBASE_CONFIG;
+    if(!window.firebase||!cfg||!cfg.apiKey||/^COLLE/.test(cfg.apiKey))return fail("Configure d’abord firebase-config.js (voir le README).");
+    let auth,fdb,started=false;
+    try{firebase.initializeApp(cfg);auth=firebase.auth();fdb=firebase.firestore()}catch(e){return fail("Configuration Firebase invalide.")}
+    const authErr=e=>{$("#authErr").textContent=errT(e)};
+    $("#gBtn").onclick=()=>{
+      const pr=new firebase.auth.GoogleAuthProvider();
+      auth.signInWithPopup(pr).catch(e=>{
+        if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"))auth.signInWithRedirect(pr);
+        else authErr(e);
+      });
+    };
+    $("#guestBtn").onclick=()=>auth.signInAnonymously().catch(authErr);
+    $("#logout").onclick=()=>auth.signOut().then(()=>location.reload());
+
+    function start(){
+      const timer=setTimeout(()=>{if(!ready&&$("#loginForm").style.display==="none")fail("Chargement trop long. Recharge la page.")},10000);
+      let first=true;
+      db.collection("countries").onSnapshot(s=>{C={};s.docs.forEach(d=>{C[d.id]=d.data()});paint();ui()},e=>fail("Lecture impossible — "+errT(e)));
+      db.collection("journal").orderBy("ts","desc").limit(60).onSnapshot(s=>{J=s.docs.map(d=>d.data());ui()},()=>{});
+      db.collection("admin").onSnapshot(s=>{
+        EV=null;s.docs.forEach(d=>{if(d.id==="event")EV=d.data();if(d.id==="msg")AM=d.data()});
+        evtWas=evtActive();onMsg(AM);ui();
+      },e=>toast("Lecture des événements impossible — "+errT(e),"r"));
+      db.collection("players").onSnapshot(s=>{
+        P={};s.docs.forEach(d=>{P[d.id]=d.data()});
+        if(P[uid]){me=Object.assign({},P[uid]);if(first){clearTimeout(timer);enter()}}
+        else if(first){clearTimeout(timer);showForm()}else if(ready){ready=false;me=null;$("#login").style.display="flex";$("#go").disabled=false;showForm()}
+        first=false;paint();ui();if(!ready&&$("#loginForm").style.display==="flex")renderReg();
+      },e=>fail("Erreur de connexion à la base de données — "+errT(e)));
+    }
+
+    auth.onAuthStateChanged(async u=>{
+      if(!u){
+        $("#login").style.display="flex";$("#loginForm").style.display="none";
+        $("#authBtns").style.display="flex";$("#loginMsg").textContent="Connecte-toi pour jouer.";
+        return;
+      }
+      if(started)return;started=true;
+      $("#authBtns").style.display="none";$("#loginMsg").textContent="Connexion…";
+      uid=u.uid;db=fdb;
+      try{owner=(await db.doc("admins/"+uid).get()).exists}catch(e){owner=false}
+      $("#admOpen").style.display=owner?"inline-block":"none";
+      $("#logout").style.display="inline-block";
+      start();
+    });
+  }
+  boot();
+  setInterval(tickClock,1000);
+})();
+</script>
+</body>
+</html>
