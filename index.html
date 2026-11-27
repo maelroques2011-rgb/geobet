@@ -8,14 +8,13 @@
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   *:focus,*:focus-visible{outline:none!important;box-shadow:none!important}
-  .app{position:relative;width:100vw;height:100vh;overflow:hidden}
+  #toggleAside,#toggleAside.collapsed{right:16px;top:calc(16px + env(safe-area-inset-top,0px));bottom:auto}
   #stage{position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(ellipse at 40% 50%,#0c1f3f 0,#040811 75%)}
   #globe{position:absolute;inset:0;width:100%;height:100%}
   .sphere{fill:#06182c;stroke:#3b82c4;stroke-width:1.4}
   .zoom{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;z-index:4}
   .zoom button{width:40px;height:40px;font-size:20px;background:#0f1626cc;backdrop-filter:blur(6px)}
   .hint{position:absolute;left:16px;top:16px;color:var(--mut);font-size:12px;background:#0b1220cc;backdrop-filter:blur(6px);padding:8px 12px;border-radius:8px;border:1px solid var(--line);pointer-events:none;z-index:4}
-  #toggleAside{position:absolute;right:386px;top:16px;z-index:6;background:#0f1626dd;backdrop-filter:blur(6px);transition:right .3s ease}
   #toggleAside.collapsed{right:16px}
   #tip{position:fixed;pointer-events:none;background:#0b1220f2;border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-size:12px;display:none;z-index:10}
   aside{position:absolute;top:0;right:0;bottom:0;width:370px;max-width:92vw;overflow-y:auto;background:var(--panel);backdrop-filter:blur(12px);border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px;z-index:5;transition:transform .3s ease}
@@ -64,10 +63,9 @@
   #alock input{width:100%;box-sizing:border-box}
   #msgBox{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:15;max-width:min(480px,90vw);background:#0b1220f5;border:1px solid var(--gold);border-radius:12px;padding:12px 14px;display:none}
   @media(max-width:800px){
-    aside{top:auto;left:0;right:0;bottom:0;width:100%;max-width:100%;height:54vh;border-left:0;border-top:1px solid var(--line)}
+    aside{top:auto;left:0;right:0;bottom:0;width:100%;max-width:100%;height:54dvh;border-left:0;border-top:1px solid var(--line)}
     aside.hidden{transform:translateY(100%)}
-    #toggleAside{right:16px;top:auto;bottom:calc(54vh + 12px)}
-    #toggleAside.collapsed{bottom:16px}
+    #toggleAside,#toggleAside.collapsed{right:16px;top:calc(16px + env(safe-area-inset-top,0px));bottom:auto}
     .hint{display:none}
   }
 </style>
@@ -189,7 +187,7 @@
   const evtActive=()=>!!(EV&&EV.until>Date.now()&&EVENTS[EV.k]);
   const cmult=()=>evtActive()?EVENTS[EV.k].cm:1;
   const wmult=()=>evtActive()?EVENTS[EV.k].wb:1;
-  function cost0(id){const o=ownerOf(id);if(o===uid)return null;return o?Math.ceil(price(id)*1.15):price(id)}
+  function cost0(id){const o=ownerOf(id);if(o===uid)return null;return o?Math.ceil(price(id)*2):price(id)}
   function cost(id){const c=cost0(id);return c==null?null:Math.ceil(c*cmult())}
   function renderEvt(){
     const b=$("#evt");
@@ -326,7 +324,7 @@
     if(me.m<c)return toast("Fonds insuffisants — tente la roue !","r");
     const prev=C[id]; // copie de l'ancien propriétaire
     try{
-      await db.doc("countries/"+id).set({o:uid,n:me.n,p:cost0(id)});
+      await db.doc("countries/"+id).set({o:uid,n:me.n,p:price(id)});
       await savePlayer({m:r2(me.m-c)});
       if(prev&&prev.o){ // l'ancien propriétaire encaisse
         const s=await db.doc("players/"+prev.o).get();
@@ -361,7 +359,7 @@
         +'<div>Valeur : <b>'+eur(p)+'</b></div>'
         +(c==null?'<div class="row" style="margin-top:8px"><button id="sellBtn">Vendre pour '+eur(p)+'</button></div>'
                  :'<div class="row" style="margin-top:8px"><button class="primary" id="buyBtn"'+(me.m<c?" disabled":"")+'>'+(o?"Racheter":"Conquérir")+' — '+eur(c)+'</button></div>'
-                  +(o?'<div class="mut" style="margin-top:4px">Rachat = valeur +15 %. L’ancien propriétaire encaisse.</div>':""));
+                  +(o?'<div class="mut" style="margin-top:4px">Rachat = valeur ×2. L’ancien propriétaire encaisse.</div>':""));
       const b=$("#buyBtn"),s=$("#sellBtn");if(b)b.onclick=buy;if(s)s.onclick=sell;
     }
     const mine=Object.keys(C).filter(x=>C[x].o===uid&&names[x]);
