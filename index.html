@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v6]</title>
+<title>GeoBet — Conquiers le monde [v7]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -300,7 +300,9 @@
       const r=proj.rotate(),e=d3.event;
       moved+=Math.abs(e.dx)+Math.abs(e.dy);
       idleUntil=Date.now()+4000;
-      proj.rotate([r[0]+e.dx*.35/k,Math.max(-85,Math.min(85,r[1]-e.dy*.35/k))]);
+      const nl=r[0]+e.dx*.35/k,nf=Math.max(-85,Math.min(85,r[1]-e.dy*.35/k)),D=Math.PI/180;
+      moonFollow((nl-r[0])*D,(nf-r[1])*D,r[1]*D);
+      proj.rotate([nl,nf]);
       redraw();
     }));
   map.svg.on("wheel.zoom",()=>{d3.event.preventDefault();k=Math.max(.6,Math.min(7,k*(d3.event.deltaY<0?1.1:.9)));fit()});
@@ -320,6 +322,24 @@
   [[-3,-3,2.4],[3,2,1.8],[-1,4,1.3],[4,-4,1]].forEach(c=>moonG.append("circle").attr({cx:c[0],cy:c[1],r:c[2],fill:"#000","fill-opacity":.13}).style("stroke","none"));
   const moonTint=moonG.append("circle").attr({r:10,fill:"none","fill-opacity":0}).style("stroke","none");
   let moonFront=false,mAng=Math.random()*Math.PI*2,mLast=Date.now(),mHover=false;
+  // Plan de l'orbite dans le repère de l'écran (x droite, y bas, z vers l'observateur)
+  const INC=.38,PHI0=-.22;
+  let e1=[Math.cos(PHI0),Math.sin(PHI0),0],
+      e2=[-Math.sin(INC)*Math.sin(PHI0),Math.sin(INC)*Math.cos(PHI0),Math.cos(INC)];
+  const nrm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]};
+  // Applique à l'orbite la même rotation que celle subie par la Terre quand on la fait glisser
+  function moonFollow(a,b,phi){
+    const n=[0,-Math.cos(phi),-Math.sin(phi)],th=-a,ct=Math.cos(th),st=Math.sin(th),cb=Math.cos(b),sb=Math.sin(b);
+    const rot=v=>{
+      const d=n[0]*v[0]+n[1]*v[1]+n[2]*v[2],
+            cr=[n[1]*v[2]-n[2]*v[1],n[2]*v[0]-n[0]*v[2],n[0]*v[1]-n[1]*v[0]],
+            w=[0,1,2].map(i=>v[i]*ct+cr[i]*st+n[i]*d*(1-ct));
+      return [w[0],w[1]*cb-w[2]*sb,w[1]*sb+w[2]*cb];
+    };
+    e1=nrm(rot(e1));
+    const t=rot(e2),d=t[0]*e1[0]+t[1]*e1[1]+t[2]*e1[2];
+    e2=nrm([t[0]-d*e1[0],t[1]-d*e1[1],t[2]-d*e1[2]]);
+  }
 
   function paintMoon(){
     const o=ownerOf(MOON),col=o?ownerColor(o):null;
@@ -334,10 +354,11 @@
           hw=(window.innerWidth>800&&!$("#sidebar").classList.contains("hidden"))?(w-370)/2:w/2,
           mr=Math.max(18,Math.min(64,R*.15)),
           Ro=Math.max(R*1.15,Math.min(R*2.2,hw*.96-mr)),
-          inc=.38,phi=-.22,
-          x0=Ro*Math.cos(mAng),y0=Ro*Math.sin(mAng)*Math.sin(inc),z=Math.sin(mAng)*Math.cos(inc),
-          x=c[0]+x0*Math.cos(phi)-y0*Math.sin(phi),
-          y=c[1]+x0*Math.sin(phi)+y0*Math.cos(phi),
+          ca=Math.cos(mAng),sa=Math.sin(mAng),
+          px=ca*e1[0]+sa*e2[0],py=ca*e1[1]+sa*e2[1],z=ca*e1[2]+sa*e2[2],
+          L=Math.max(40,$("#globe").offsetHeight/2*.96-mr),
+          x=c[0]+Ro*px,
+          y=c[1]+L*Math.tanh(Ro*py/L),
           s=mr*(1+.25*z)/10;
     moonG.attr("transform","translate("+x+","+y+") scale("+s+")");
     const f=z>0;
