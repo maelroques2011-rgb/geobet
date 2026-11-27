@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v5]</title>
+<title>GeoBet — Conquiers le monde [v6]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -13,6 +13,7 @@
   #globe{position:absolute;inset:0;width:100%;height:100%}
   .sphere{fill:#06182c;stroke:#3b82c4!important;stroke-width:1.4}
   .moon,.moon *{stroke:none!important;outline:none!important}
+  .moon{opacity:1!important}
   .zoom{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;z-index:4}
   .zoom button{width:40px;height:40px;font-size:20px;background:#0f1626cc;backdrop-filter:blur(6px)}
   .hint{position:absolute;left:16px;top:16px;color:var(--mut);font-size:12px;background:#0b1220cc;backdrop-filter:blur(6px);padding:8px 12px;border-radius:8px;border:1px solid var(--line);pointer-events:none;z-index:4}
@@ -311,8 +312,8 @@
   names[MOON]="Lune";
   const defs=map.svg.insert("defs",":first-child");
   const grad=defs.append("radialGradient").attr({id:"moonG",cx:"35%",cy:"32%",r:"75%"});
-  grad.append("stop").attr({offset:0,"stop-color":"#e4e7ee"});
-  grad.append("stop").attr({offset:1,"stop-color":"#7c8497"});
+  grad.append("stop").attr({offset:0,"stop-color":"#e4e7ee","stop-opacity":1});
+  grad.append("stop").attr({offset:1,"stop-color":"#7c8497","stop-opacity":1});
   const moonG=map.svg.insert("g",":first-child").attr("class","moon").style("opacity",1).style("cursor","pointer");
   moonG.append("circle").attr({r:11,fill:"#000"}).style("fill-opacity",0).style("stroke","none").style("pointer-events","all");
   moonG.append("circle").attr({r:10,fill:"url(#moonG)"}).style("stroke","none");
@@ -327,12 +328,12 @@
   function moonTick(){
     if(!proj)return;
     const now=Date.now();
-    if(!mHover)mAng+=(now-mLast)*2*Math.PI/60000;
+    if(!mHover)mAng+=(now-mLast)*2*Math.PI/30000;
     mLast=now;
     const c=proj.translate(),R=proj.scale(),w=$("#globe").offsetWidth,
           hw=(window.innerWidth>800&&!$("#sidebar").classList.contains("hidden"))?(w-370)/2:w/2,
           mr=Math.max(18,Math.min(64,R*.15)),
-          Ro=Math.max(R*1.05,Math.min(R*1.7,hw*.96-mr)),
+          Ro=Math.max(R*1.15,Math.min(R*2.2,hw*.96-mr)),
           inc=.38,phi=-.22,
           x0=Ro*Math.cos(mAng),y0=Ro*Math.sin(mAng)*Math.sin(inc),z=Math.sin(mAng)*Math.cos(inc),
           x=c[0]+x0*Math.cos(phi)-y0*Math.sin(phi),
