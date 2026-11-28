@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v17]</title>
+<title>GeoBet — Conquiers le monde [v18]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -152,8 +152,7 @@
   <div id="loginMsg" class="mut">Connexion…</div>
   <div id="authBtns" style="display:none;flex-direction:column;gap:8px">
     <button class="primary" id="gBtn">Se connecter avec Google</button>
-    <button id="guestBtn">Jouer en invité</button>
-    <div class="mut">Invité : ton compte reste lié à ce navigateur. Avec Google, tu le retrouves sur tous tes appareils.</div>
+    <div class="mut">Connexion Google obligatoire : tu retrouves ton compte sur tous tes appareils.</div>
     <div id="authErr" style="color:var(--red);font-size:12px"></div>
   </div>
   <form id="loginForm" style="display:none;flex-direction:column;gap:10px" onsubmit="return false">
@@ -251,7 +250,8 @@
     return {tot:tot,own:own,full:full};
   }
   const rate1=(id,ci)=>CONT[id]&&ci.full[CONT[id]]?.02:.01;
-  function income(){const ci=contInfo();let t=0;for(const id in C)if(C[id].o===uid&&names[id])t+=price(id)*rate1(id,ci);return r2(t)}
+  const incOf=(id,ci)=>id==="LUN"?2000:price(id)*rate1(id,ci);
+  function income(){const ci=contInfo();let t=0;for(const id in C)if(C[id].o===uid&&names[id])t+=incOf(id,ci);return r2(t)}
   const shLeft=id=>{const x=C[id]&&C[id].s;return x>Date.now()?x-Date.now():0};
   const fmtL=ms=>ms<36e5?Math.floor(ms/6e4)+" min "+String(Math.floor(ms%6e4/1e3)).padStart(2,"0")+" s":Math.floor(ms/36e5)+" h "+String(Math.floor(ms%36e5/6e4)).padStart(2,"0")+" min";
   function renderEvt(){
@@ -546,7 +546,7 @@
       const shl=shLeft(sel);let ex="";
       if(shl>0)ex+='<div style="margin-top:6px">🛡 Protégé encore <b id="shT">'+fmtL(shl)+'</b></div>';
       if(o===uid){
-        ex+='<div class="mut" style="margin-top:4px">Revenu : +'+eur(r2(p*rate1(sel,contInfo())))+' / jour</div>';
+        ex+='<div class="mut" style="margin-top:4px">Revenu : +'+eur(r2(incOf(sel,contInfo())))+' / jour</div>';
         if(!shl)ex+='<div class="row" style="margin-top:8px"><button id="shBtn">🛡 Protéger 15 min — '+eur(Math.ceil(p*.1))+'</button></div><div class="mut" style="margin-top:4px">Personne ne peut te racheter ce pays pendant 15 minutes.</div>';
       }
       box.insertAdjacentHTML("beforeend",ex);
@@ -749,7 +749,6 @@
         else authErr(e);
       });
     };
-    $("#guestBtn").onclick=()=>auth.signInAnonymously().catch(authErr);
     $("#logout").onclick=()=>auth.signOut().then(()=>location.reload());
 
     function start(){
@@ -778,6 +777,10 @@
       if(started)return;started=true;
       $("#authBtns").style.display="none";$("#loginMsg").textContent="Connexion…";
       uid=u.uid;db=fdb;
+      if(u.isAnonymous){ // anciens comptes invités conservés ; plus aucune création
+        let ok=false;try{ok=(await db.doc("players/"+uid).get()).exists}catch(e){}
+        if(!ok){started=false;uid=null;db=null;await auth.signOut();$("#authErr").textContent="Connexion Google obligatoire pour créer un compte.";return}
+      }
       try{owner=(await db.doc("admins/"+uid).get()).exists}catch(e){owner=false}
       $("#admOpen").style.display=owner?"inline-block":"none";
       $("#logout").style.display="inline-block";
