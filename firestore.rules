@@ -6,6 +6,10 @@ service cloud.firestore {
     function isAdmin() {
       return signed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
+    // Pays dont la protection (champ s, en millisecondes) n'est pas encore expirée (heure du serveur)
+    function shielded() {
+      return resource != null && resource.data.get('s', 0) > request.time.toMillis();
+    }
 
     // Liste des administrateurs : créée à la main dans la console Firebase, jamais depuis le jeu.
     match /admins/{u} {
@@ -19,20 +23,52 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['n', 'm', 'd', 'c'])
         && request.resource.data.n is string
         && request.resource.data.n.size() >= 2 && request.resource.data.n.size() <= 16
-        && request.resource.data.m == 100;
+        && request.resource.data.m == 100
+        // plus de création de compte invité : connexion Google obligatoire
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
       allow update: if isAdmin()
         // le joueur : pseudo et couleur définitifs une fois choisis
         || (signed() && request.auth.uid == u
             && request.resource.data.n == resource.data.n
             && (!('c' in resource.data) || request.resource.data.c == resource.data.c))
-        // les autres : seulement le solde (rachat d'un pays, cadeau)
-        || (signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['m']));
+        // les autres : seulement augmenter le solde (encaissement d'un rachat), jamais le réduire
+        || (signed() && request.auth.uid != u
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['m'])
+            && request.resource.data.m >= resource.data.m);
       allow delete: if isAdmin();
     }
 
     match /countries/{id} {
       allow read: if signed();
-      allow create, update: if signed() && request.resource.data.o == request.auth.uid;
+
+      // Première conquête d'un pays
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['o', 'n', 'p'])
+        && request.resource.data.o == request.auth.uid;
+
+      allow update: if signed() && (
+        // Rachat / conquête : impossible si le pays est protégé, et le prix doit au moins doubler
+        (request.resource.data.keys().hasOnly(['o', 'n', 'p'])
+          && request.resource.data.o == request.auth.uid
+          && (resource.data.o == request.auth.uid
+              || (!shielded() && request.resource.data.p >= resource.data.get('p', 0) * 2)))
+        // Vente par le propriétaire : le pays redevient libre et garde son prix en mémoire
+        || (resource.data.o == request.auth.uid
+            && request.resource.data.keys().hasOnly(['o', 'n', 'p'])
+            && request.resource.data.o == ''
+            && request.resource.data.n == ''
+            && request.resource.data.p == resource.data.get('p', request.resource.data.p))
+        // Protection par le propriétaire : 15 min max (+ 10 min de tolérance sur l'horloge), pas de cumul
+        || (resource.data.o == request.auth.uid
+            && request.resource.data.keys().hasOnly(['o', 'n', 'p', 's'])
+            && request.resource.data.o == request.auth.uid
+            && request.resource.data.n == resource.data.n
+            && request.resource.data.p == resource.data.p
+            && !shielded()
+            && request.resource.data.s is number
+            && request.resource.data.s <= request.time.toMillis() + 1500000)
+      );
+
       allow delete: if signed() && (resource.data.o == request.auth.uid || isAdmin());
     }
 
