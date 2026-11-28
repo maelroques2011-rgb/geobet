@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v10]</title>
+<title>GeoBet — Conquiers le monde [v11]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -65,6 +65,7 @@
   .swc{width:30px;height:28px;padding:0;border:0;background:none;cursor:pointer}
   #alock input{width:100%;box-sizing:border-box}
   #msgBox{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:15;max-width:min(480px,90vw);background:#0b1220f5;border:1px solid var(--gold);border-radius:12px;padding:12px 14px;display:none}
+  #adm .q{padding:4px 8px;font-size:12px}
   #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
   body[class*="fx-"] #wheelWrap{filter:drop-shadow(0 0 14px var(--gl));animation:glow 2s ease-in-out infinite}
   body[class*="fx-"] .card{border-color:color-mix(in srgb,var(--gl) 40%,var(--line))}
@@ -124,9 +125,14 @@
     <div class="card" id="adm" style="display:none">
       <div class="row" style="justify-content:space-between"><h3 style="margin:0">🛠 Administration</h3><span class="row"><button id="achg">Mot de passe</button><button id="alockb">Verrouiller</button></span></div>
       <div class="sec"><b>📢 Message à tous les joueurs</b><textarea id="amsg" maxlength="280" placeholder="Ton message…"></textarea><button class="primary" id="asend">Envoyer</button></div>
-      <div class="sec"><b>🎉 Événement saisonnier</b><select id="aevt"></select>
-        <select id="adur"><option value="0.25">15 minutes</option><option value="1">1 heure</option><option value="6">6 heures</option><option value="24" selected>24 heures</option><option value="72">3 jours</option><option value="168">7 jours</option></select>
-        <div class="row"><button class="primary" id="astart">Lancer</button><button id="astop">Arrêter</button><button id="arand">🎲 Catastrophe aléatoire</button></div></div>
+      <div class="sec"><b>🎉 Événements</b>
+        <div id="astat" class="mut">Aucun événement actif.</div>
+        <select id="aevt"></select><div id="adesc" class="mut"></div>
+        <div class="row"><span class="mut">Durée</span><input type="number" id="adn" min="1" value="24" style="width:70px"><select id="adu" style="width:auto"><option value="1">minutes</option><option value="60" selected>heures</option><option value="1440">jours</option></select></div>
+        <div class="row"><button class="q" data-n="15" data-u="1">15 min</button><button class="q" data-n="1" data-u="60">1 h</button><button class="q" data-n="6" data-u="60">6 h</button><button class="q" data-n="24" data-u="60">24 h</button><button class="q" data-n="7" data-u="1440">7 j</button></div>
+        <div class="row"><span class="mut">Conquêtes ×</span><input type="number" id="acm" step="0.05" min="0.1" max="5" style="width:70px"><span class="mut">Roue ×</span><input type="number" id="awb" step="0.05" min="0.1" max="5" style="width:70px"></div>
+        <div class="row"><button class="primary" id="astart">Lancer</button><button id="aext">⏱ Prolonger</button><button id="astop">Arrêter</button></div>
+        <button id="arand">🎲 Catastrophe aléatoire (durée ci-dessus)</button></div>
       <div class="sec"><b>🎁 Cadeau à tous</b><div class="row"><input type="number" id="agift" min="1" value="50"><button id="agiftgo">Offrir</button></div></div>
       <div class="sec"><b>⚠️ Remise à zéro générale</b>
         <label class="mut"><input type="checkbox" id="rj"> Vider aussi le journal</label>
@@ -211,18 +217,26 @@
   };
   const GL={soldes:"#7fb8ff",inflation:"#ff5d6c",roue:"#f5c542",fete:"#f783ac",seisme:"#c2742a",tsunami:"#2a9df4",volcan:"#ff5a1f",meteo:"#ffd27a",ouragan:"#8fb4e0",aurore:"#3ddc97"};
   const CATA=["seisme","tsunami","volcan","meteo","ouragan","aurore"];
-  $("#aevt").innerHTML=Object.keys(EVENTS).map(k=>'<option value="'+k+'">'+EVENTS[k].name+' — '+EVENTS[k].desc+'</option>').join("");
+  const opt=k=>'<option value="'+k+'">'+EVENTS[k].name+'</option>';
+  $("#aevt").innerHTML='<optgroup label="Saisonniers">'+["soldes","inflation","roue","fete"].map(opt).join("")+'</optgroup><optgroup label="Catastrophes naturelles">'+CATA.map(opt).join("")+'</optgroup>';
   const evtActive=()=>!!(EV&&EV.until>Date.now()&&EVENTS[EV.k]);
-  const cmult=()=>evtActive()?EVENTS[EV.k].cm:1;
-  const wmult=()=>evtActive()?EVENTS[EV.k].wb:1;
+  const cmult=()=>evtActive()?(typeof EV.cm==="number"?EV.cm:EVENTS[EV.k].cm):1;
+  const wmult=()=>evtActive()?(typeof EV.wb==="number"?EV.wb:EVENTS[EV.k].wb):1;
+  const evDesc=()=>{const e=EVENTS[EV.k];return typeof EV.cm!=="number"||(EV.cm===e.cm&&EV.wb===e.wb)?e.desc:"Conquêtes ×"+fmtM(EV.cm)+" · roue ×"+fmtM(EV.wb)};
+  function adminStat(){
+    const a=$("#astat");if(!a)return;const on=evtActive();$("#astop").disabled=!on;$("#aext").disabled=!on;
+    if(!on){a.textContent="Aucun événement actif.";return}
+    const t=Math.max(0,Math.floor((EV.until-Date.now())/1000));
+    a.innerHTML="Actif : <b>"+EVENTS[EV.k].name+"</b> — "+evDesc()+" · reste "+Math.floor(t/3600)+" h "+Math.floor(t%3600/60)+" min "+t%60+" s";
+  }
   function cost0(id){if(ownerOf(id)===uid)return null;return C[id]&&C[id].p?Math.ceil(C[id].p*2):base(id)}
   function cost(id){const c=cost0(id);return c==null?null:Math.ceil(c*cmult())}
   function renderEvt(){
-    const b=$("#evt");setFx();
+    const b=$("#evt");setFx();adminStat();
     if(!evtActive()){b.style.display="none";return}
     const e=EVENTS[EV.k],t=Math.max(0,Math.floor((EV.until-Date.now())/1000)),h=Math.floor(t/3600),mi=Math.floor(t%3600/60);
     b.style.display="block";b.style.borderColor=GL[EV.k]||"";
-    b.innerHTML="<b>"+e.name+"</b> — "+e.desc+'<br><span class="mut">Fin dans '+(h>=24?Math.floor(h/24)+" j "+h%24+" h":h+" h "+mi+" min")+"</span>";
+    b.innerHTML="<b>"+e.name+"</b> — "+evDesc()+'<br><span class="mut">Fin dans '+(h>=24?Math.floor(h/24)+" j "+h%24+" h":h+" h "+mi+" min")+"</span>";
   }
   function onMsg(m){
     if(!ready||!m||!m.ts||m.ts<=lastMsg||Date.now()-m.ts>864e5)return;
@@ -634,12 +648,24 @@
     const t=$("#amsg").value.trim();if(!t||!admin)return;
     try{await db.doc("admin/msg").set({ts:Date.now(),text:t});await adminLog(t);$("#amsg").value="";toast("Message envoyé à tous","g")}catch(e){denied(e)}
   };
-  async function launch(k,h){
+  const mins=()=>Math.max(1,+$("#adn").value||1)*+$("#adu").value;
+  const fmtD=m=>m<60?Math.round(m)+" min":m<1440?Math.round(m/6)/10+" h":Math.round(m/144)/10+" j";
+  function syncEv(){const e=EVENTS[$("#aevt").value];$("#adesc").textContent=e.desc;$("#acm").value=e.cm;$("#awb").value=e.wb}
+  $("#aevt").onchange=syncEv;syncEv();
+  document.querySelectorAll("#adm .q").forEach(b=>b.onclick=()=>{$("#adn").value=b.dataset.n;$("#adu").value=b.dataset.u});
+  async function launch(k,m,cm,wb){
     if(!admin)return;const e=EVENTS[k];
-    try{await db.doc("admin/event").set({k:k,cm:e.cm,wb:e.wb,until:Date.now()+h*36e5});await adminLog("a lancé l’événement "+e.name+" ("+e.desc+")");toast("Événement lancé","g")}catch(x){denied(x)}
+    if(evtActive()&&!(await askConfirm("Remplacer l’événement en cours ("+EVENTS[EV.k].name+") ?")))return;
+    cm=cm>0?cm:e.cm;wb=wb>0?wb:e.wb;
+    const d=cm===e.cm&&wb===e.wb?e.desc:"conquêtes ×"+fmtM(cm)+", roue ×"+fmtM(wb);
+    try{await db.doc("admin/event").set({k:k,cm:cm,wb:wb,until:Date.now()+m*6e4});await adminLog("a lancé l’événement "+e.name+" ("+d+") pour "+fmtD(m));toast("Événement lancé","g")}catch(x){denied(x)}
   }
-  $("#astart").onclick=()=>launch($("#aevt").value,+$("#adur").value);
-  $("#arand").onclick=()=>launch(CATA[Math.floor(Math.random()*CATA.length)],+$("#adur").value);
+  $("#astart").onclick=()=>launch($("#aevt").value,mins(),+$("#acm").value,+$("#awb").value);
+  $("#arand").onclick=()=>{const k=CATA[Math.floor(Math.random()*CATA.length)];$("#aevt").value=k;syncEv();launch(k,mins(),0,0)};
+  $("#aext").onclick=async()=>{
+    if(!admin||!evtActive())return;const m=mins();
+    try{await db.doc("admin/event").set({k:EV.k,cm:cmult(),wb:wmult(),until:EV.until+m*6e4});await adminLog("a prolongé l’événement "+EVENTS[EV.k].name+" de "+fmtD(m));toast("Événement prolongé","g")}catch(x){denied(x)}
+  };
   $("#astop").onclick=async()=>{
     if(!admin||!evtActive())return;const nm=EVENTS[EV.k].name;
     try{await db.doc("admin/event").set({k:EV.k,cm:1,wb:1,until:0});await adminLog("a mis fin à l’événement "+nm);toast("Événement arrêté","g")}catch(x){denied(x)}
