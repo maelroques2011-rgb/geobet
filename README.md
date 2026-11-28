@@ -1,52 +1,77 @@
-# GeoBet — version autonome (VS Code / GitHub Pages)
+# 🌍 GeoBet — Conquiers le monde
 
-Le jeu fonctionne en site statique. Les comptes et les données partagées
-(pays, soldes, journal, événements) passent par **Firebase** (gratuit, offre Spark).
+**GeoBet** est un jeu web multijoueur de conquête mondiale et de gestion économique sur un globe en 3D. Achetez des pays, encaissez des revenus quotidiens, tentez votre chance à la roue de la fortune et dominez le classement mondial !
 
-## Fichiers
-- `index.html` — le jeu
-- `firebase-config.js` — ta configuration Firebase (à remplir)
-- `firestore.rules` — règles de sécurité (à coller dans Firebase)
+🔗 **Jouer en ligne :** [https://github.io](https://github.io)
 
-## 1. Créer le projet Firebase (5 min)
-1. https://console.firebase.google.com → **Ajouter un projet** (Analytics inutile).
-2. **Build → Firestore Database → Créer une base de données** (mode production, région Europe).
-3. **Build → Authentication → Commencer → Sign-in method** : active **Google** et **Anonyme**.
-4. **Paramètres du projet (⚙) → Vos applications → icône Web `</>`** : enregistre l'app,
-   copie l'objet `firebaseConfig` dans `firebase-config.js`.
-5. **Firestore → Règles** : colle le contenu de `firestore.rules`, puis **Publier**.
+---
 
-## 2. Tester dans VS Code
-Ne double-clique pas sur `index.html` (la connexion Google ne marche pas en `file://`).
-- Installe l'extension **Live Server**, clic droit sur `index.html` → **Open with Live Server**
-  (adresse `http://127.0.0.1:5500`), ou lance `python -m http.server` dans le dossier
-  puis ouvre `http://localhost:8000`.
-- `localhost` est déjà autorisé par Firebase.
+## ✨ Fonctionnalités du jeu
 
-## 3. Te donner les droits administrateur
-1. Connecte-toi une fois sur le jeu.
-2. Firebase → **Authentication → Users** : copie ton **UID**.
-3. Firebase → **Firestore → Démarrer une collection** : nom `admins`,
-   ID du document = ton UID, ajoute un champ quelconque (ex. `ok` = `true`).
-4. Recharge le jeu : le bouton **🔒 Administration** apparaît. Au premier clic,
-   tu crées ton mot de passe admin (seconde protection par-dessus tes droits).
+* **🌐 Globe interactif :** Explorez la carte en 3D (rotation à la souris/au doigt, zoom via molette ou boutons `+/-`) et cliquez sur un pays pour l'acquérir.
+* **💰 Économie & Revenus :**
+  * Gain quotidien automatique de **+100 €**.
+  * Revenus passifs générés chaque jour par vos pays.
+  * **Bonus de continent :** Possédez tous les pays d'un continent pour **doubler (×2)** leurs revenus.
+* **🎡 Roue de la fortune :** Misez vos gains (`½`, `×2`, `Tout`) avec des multiplicateurs allant de **×0 à ×4**.
+* **🏆 Classement & Journal en direct :** Suivez l'évolution des joueurs et le fil des conquêtes en temps réel.
+* **👤 Comptes :** Connexion **Google** (synchronisée sur tous vos appareils) ou mode **Invité** (sauvegardé localement dans le navigateur).
 
-Mot de passe oublié : dans Firestore, supprime le document
-`data / users / <ton UID> / adminauth`, puis recrée un mot de passe.
+---
 
-## 4. Mettre en ligne sur GitHub Pages
-1. Crée un dépôt, envoie les 4 fichiers (`index.html`, `firebase-config.js`,
-   `firestore.rules`, `README.md`) à la racine.
-2. **Settings → Pages → Deploy from a branch → main / (root)**.
-3. Ajoute le domaine du site dans Firebase :
-   **Authentication → Settings → Authorized domains → Add domain** → `tonpseudo.github.io`.
-   (Sans ça, la connexion Google est refusée sur le site en ligne.)
+## 📂 Architecture du projet
 
-## À savoir
-- Comme tout jeu 100 % navigateur, les soldes sont gérés côté client : un joueur
-  technique pourrait tricher sur son propre argent. Les règles Firestore bloquent
-  en revanche les actions admin, le changement de pseudo/couleur et la modification
-  des pays des autres.
-- Un compte « invité » est lié au navigateur : si l'utilisateur vide ses données,
-  il perd son compte. Google évite ce problème.
-- L'offre gratuite de Firebase suffit largement pour un jeu entre amis.
+Le jeu fonctionne en site statique autonome (HTML/JS). Les comptes et les données partagées (pays, soldes, journal, événements) passent par **Firebase** (offre gratuite Spark).
+
+* `index.html` — Le jeu complet (interface et logique client).
+* `firebase-config.js` — Configuration Firebase *(à remplir)*.
+* `firestore.rules` — Règles de sécurité de la base de données *(à coller dans Firebase)*.
+* `README.md` — Documentation du projet.
+
+---
+
+## 🚀 Installation et déploiement
+
+### 1. Créer le projet Firebase (5 min)
+1. Rendez-vous sur la [Console Firebase](https://console.firebase.google.com) → **Ajouter un projet** *(Analytics inutile)*.
+2. **Build → Firestore Database** → **Créer une base de données** *(mode production, région Europe)*.
+3. **Build → Authentication → Commencer → Sign-in method** : activez **Google** et **Anonyme**.
+4. **Paramètres du projet (⚙) → Vos applications → icône Web `</>`** : enregistrez l'app et copiez l'objet `firebaseConfig` dans `firebase-config.js`.
+5. **Firestore → Règles** : collez le contenu de `firestore.rules`, puis cliquez sur **Publier**.
+
+### 2. Tester en local dans VS Code
+> ⚠️ **Attention :** Ne double-cliquez pas directement sur `index.html` (la connexion Google ne fonctionne pas en `file://`).
+
+* **Option A (VS Code) :** Installez l'extension **Live Server**, faites un clic droit sur `index.html` → *Open with Live Server* (`http://127.0.0.1:5500`).
+* **Option B (Python) :** Lancez `python -m http.server` dans le dossier du projet puis ouvrez `http://localhost:8000`.
+
+*(Note : `localhost` est déjà autorisé par défaut par Firebase).*
+
+### 3. Mettre en ligne sur GitHub Pages
+1. Créez un dépôt GitHub et envoyez les 4 fichiers (`index.html`, `firebase-config.js`, `firestore.rules`, `README.md`) à la racine.
+2. Allez dans **Settings → Pages → Deploy from a branch** → sélectionnez `main` / `(root)`.
+3. **Autoriser le domaine dans Firebase :** Allez dans *Authentication → Settings → Authorized domains → Add domain* et ajoutez `maelroques2011-rgb.github.io` *(indispensable pour que la connexion Google fonctionne en ligne)*.
+
+---
+
+## 🛠 Administration
+
+### Obtenir les droits administrateur
+1. Connectez-vous une première fois sur le jeu.
+2. Allez dans **Firebase → Authentication → Users** et copiez votre **UID**.
+3. Allez dans **Firebase → Firestore → Démarrer une collection** :
+   * **Nom de la collection :** `admins`
+   * **ID du document :** `<votre UID>`
+   * **Champ :** ajoutez un champ quelconque (ex. `ok = true`).
+4. Rechargez le jeu : le bouton **🔒 Administration** apparaît. Au premier clic, créez votre mot de passe admin (seconde protection par-dessus vos droits).
+
+### Mot de passe admin oublié
+Dans **Firestore**, supprimez le document `data / users / <votre UID> / adminauth`, rechargez le jeu, puis recréez un nouveau mot de passe.
+
+---
+
+## ℹ️ Bon à savoir
+
+* **Sécurité :** Comme tout jeu 100 % navigateur, les soldes sont gérés côté client. En revanche, les règles `firestore.rules` bloquent strictement les actions admin non autorisées, le changement de pseudo/couleur définitif et la modification des pays des autres joueurs.
+* **Comptes invités :** Un compte « invité » est lié au navigateur. Si l'utilisateur vide son cache/ses données de navigation, il perd sa progression. La connexion Google permet d'éviter ce problème.
+* **Quotas :** L'offre gratuite (Spark) de Firebase suffit largement pour héberger une partie entre amis.
