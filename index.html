@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v8]</title>
+<title>GeoBet — Conquiers le monde [v9]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -190,7 +190,7 @@
   const evtActive=()=>!!(EV&&EV.until>Date.now()&&EVENTS[EV.k]);
   const cmult=()=>evtActive()?EVENTS[EV.k].cm:1;
   const wmult=()=>evtActive()?EVENTS[EV.k].wb:1;
-  function cost0(id){const o=ownerOf(id);if(o===uid)return null;return o?Math.ceil(price(id)*2):price(id)}
+  function cost0(id){if(ownerOf(id)===uid)return null;return C[id]&&C[id].p?Math.ceil(C[id].p*2):base(id)}
   function cost(id){const c=cost0(id);return c==null?null:Math.ceil(c*cmult())}
   function renderEvt(){
     const b=$("#evt");
@@ -381,24 +381,24 @@
     if(me.m<c)return toast("Fonds insuffisants — tente la roue !","r");
     const prev=C[id];
     try{
-      await db.doc("countries/"+id).set({o:uid,n:me.n,p:price(id)});
+      await db.doc("countries/"+id).set({o:uid,n:me.n,p:cost0(id)});
       await savePlayer({m:r2(me.m-c)});
       if(prev&&prev.o){
         const s=await db.doc("players/"+prev.o).get();
         if(s.exists)await db.doc("players/"+prev.o).update({m:r2((s.data().m||0)+c)});
       }
-      log(prev?"a racheté "+names[id]+" à "+prev.n+" pour "+eur(c):"a conquis "+names[id]+" pour "+eur(c));
+      log(prev&&prev.o?"a racheté "+names[id]+" à "+prev.n+" pour "+eur(c):"a conquis "+names[id]+" pour "+eur(c));
       toast(names[id]+" est à toi !","g");
     }catch(e){toast("Achat impossible, réessaie.","r")}
   }
   async function sell(){
     const id=sel;if(!id||ownerOf(id)!==uid)return;
-    const p=price(id);
+    const p=price(id),g=r2(p/2);
     try{
-      await db.doc("countries/"+id).delete();
-      await savePlayer({m:r2(me.m+p)});
-      log("a vendu "+names[id]+" pour "+eur(p));
-    }catch(e){toast("Vente impossible, réessaie.","r")}
+      await db.doc("countries/"+id).set({o:"",n:"",p:p});
+      await savePlayer({m:r2(me.m+g)});
+      log("a vendu "+names[id]+" pour "+eur(g));
+    }catch(e){toast("Vente impossible — "+errT(e),"r")}
   }
 
   /* ---------- Interface ---------- */
@@ -410,20 +410,20 @@
     const box=$("#sel");
     if(!sel){box.innerHTML='<h3>Pays</h3><div class="mut">Clique un pays sur le globe.</div>'}
     else{
-      const o=ownerOf(sel),p=price(sel),c=cost(sel);
+      const o=ownerOf(sel),p=price(sel),c=cost(sel),hist=!!(C[sel]&&C[sel].p);
       box.innerHTML='<h3>Pays sélectionné</h3><div style="font-size:18px;font-weight:700">'+esc(names[sel])+'</div>'
         +'<div><span class="dot" style="background:'+(o?ownerColor(o):LAND_COLOR)+'"></span>Propriétaire : <b>'+(o?esc(nameOf(o)):"Libre")+'</b></div>'
-        +'<div>Valeur : <b>'+eur(p)+'</b></div>'
-        +(c==null?'<div class="row" style="margin-top:8px"><button id="sellBtn">Vendre pour '+eur(p)+'</button></div>'
+        +'<div>'+(hist?"Dernier prix payé":"Valeur")+' : <b>'+eur(p)+'</b></div>'
+        +(c==null?'<div class="row" style="margin-top:8px"><button id="sellBtn">Vendre pour '+eur(r2(p/2))+'</button></div><div class="mut" style="margin-top:4px">Vente = moitié du prix payé. Ensuite, le racheter coûte le double.</div>'
                  :'<div class="row" style="margin-top:8px"><button class="primary" id="buyBtn"'+(me.m<c?" disabled":"")+'>'+(o?"Racheter":"Conquérir")+' — '+eur(c)+'</button></div>'
-                  +(o?'<div class="mut" style="margin-top:4px">Rachat = valeur ×2. L’ancien propriétaire encaisse.</div>':""));
+                  +(o?'<div class="mut" style="margin-top:4px">Rachat = prix payé ×2. L’ancien propriétaire encaisse.</div>':(hist?'<div class="mut" style="margin-top:4px">Déjà conquis : prix = dernier prix ×2.</div>':"")));
       const b=$("#buyBtn"),s=$("#sellBtn");if(b)b.onclick=buy;if(s)s.onclick=sell;
     }
     const mine=Object.keys(C).filter(x=>C[x].o===uid&&names[x]);
     $("#cnt").textContent=mine.length;
     $("#owned").innerHTML=mine.length?"":'<span class="mut" style="background:none;cursor:default">Aucun pays pour l’instant.</span>';
     mine.forEach(id=>{const s=document.createElement("span");s.textContent=names[id];s.onclick=()=>{sel=id;paint();ui()};$("#owned").appendChild(s)});
-    const cnt={};Object.keys(C).forEach(id=>{const o=C[id].o;cnt[o]=(cnt[o]||0)+1});
+    const cnt={};Object.keys(C).forEach(id=>{const o=C[id].o;if(o)cnt[o]=(cnt[o]||0)+1});
     const rows=Object.keys(P).map(u=>({u:u,n:P[u].n,c:cnt[u]||0,m:P[u].m||0})).sort((a,b)=>b.c-a.c||b.m-a.m).slice(0,10);
     $("#board").innerHTML=rows.map((r,i)=>'<li><span>'+(i+1)+'. <span class="dot" style="background:'+ownerColor(r.u)+'"></span><b>'+esc(r.n)+'</b></span><span>'+r.c+' pays</span></li>').join("");
     $("#log").innerHTML=J.map(x=>'<li><span class="mut">'+new Date(x.ts).toLocaleString("fr-FR")+'</span><br><b>'+esc(x.n)+'</b> '+esc(x.t)+'</li>').join("");
