@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v14]</title>
+<title>GeoBet — Conquiers le monde [v15]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -42,7 +42,7 @@
   #owned{display:flex;flex-wrap:wrap;gap:5px}
   #owned span{background:#22304f;border-radius:6px;padding:2px 7px;font-size:12px;cursor:pointer}
   #log,#board{margin:0;padding:0;list-style:none;font-size:12px;color:var(--mut)}
-  #log{max-height:260px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#3b5278 transparent}
+  #log{position:relative;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#3b5278 transparent}
   #log::-webkit-scrollbar{width:6px}
   #log::-webkit-scrollbar-thumb{background:#3b5278;border-radius:3px}
   #log li,#board li{padding:3px 0;border-bottom:1px solid #1a2540}
@@ -521,6 +521,7 @@
     const rows=Object.keys(P).map(u=>({u:u,n:P[u].n,c:cnt[u]||0,m:P[u].m||0})).sort((a,b)=>b.c-a.c||b.m-a.m).slice(0,10);
     $("#board").innerHTML=rows.map((r,i)=>'<li><span>'+(i+1)+'. <span class="dot" style="background:'+ownerColor(r.u)+'"></span><b>'+esc(r.n)+'</b></span><span>'+r.c+' pays</span></li>').join("");
     $("#log").innerHTML=J.map(x=>'<li><span class="mut">'+new Date(x.ts).toLocaleString("fr-FR")+'</span><br><b>'+esc(x.n)+'</b> '+esc(x.t)+'</li>').join("");
+    const lg=$("#log"),li=lg.children;lg.style.maxHeight=li.length>5?(li[5].offsetTop-li[0].offsetTop)+"px":"none";
   }
 
   function tickClock(){
