@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v24]</title>
+<title>GeoBet — Conquiers le monde [v25]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -728,7 +728,6 @@
         ex+='<div class="mut" style="margin-top:4px">Revenu : +'+eur(r2(incOf(sel,contInfo())))+' / jour</div>';
         if(!shl)ex+='<div class="row" style="margin-top:8px"><button id="shBtn">🛡 Protéger 15 min — '+eur(Math.ceil(p*.1))+'</button></div><div class="mut" style="margin-top:4px">Personne ne peut te racheter ce pays pendant 15 minutes.</div>';
       }
-      if(c==null||!sh)ex+='<div class="mut" style="margin-top:4px">⏎ Entrée : '+(c==null?"vendre":o?"racheter":"conquérir")+'</div>';
       box.insertAdjacentHTML("beforeend",ex);
       const b=$("#buyBtn"),s=$("#sellBtn"),sb=$("#shBtn");if(b)b.onclick=buy;if(s)s.onclick=sell;if(sb)sb.onclick=shieldBuy;
     }
