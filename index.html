@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v25]</title>
+<title>GeoBet — Conquiers le monde [v26]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -18,6 +18,11 @@
   .zoom button{width:40px;height:40px;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center;line-height:1;background:#0f1626cc;backdrop-filter:blur(6px)}
   .zoom #snd{font-size:18px}
   .zoom input[type=range]{width:90px;accent-color:var(--gold);align-self:center;background:none}
+  #globe svg{touch-action:none}
+  #q{width:100%;box-sizing:border-box}
+  #qres{list-style:none;margin:6px 0 0;padding:0}
+  #qres li{padding:8px 6px;border-bottom:1px solid #1a2540;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:13px}
+  #qres li[data-id]:hover{background:#22304f}
   .hint{position:absolute;left:16px;top:16px;color:var(--mut);font-size:12px;background:#0b1220cc;backdrop-filter:blur(6px);padding:8px 12px;border-radius:8px;border:1px solid var(--line);pointer-events:none;z-index:4}
   #toggleAside{position:fixed;right:386px;top:calc(16px + env(safe-area-inset-top,0px));z-index:8;background:#0f1626dd;backdrop-filter:blur(6px);transition:right .3s ease}
   #toggleAside.collapsed{right:16px}
@@ -99,6 +104,13 @@
     aside.hidden{transform:translateY(100%)}
     #toggleAside,#toggleAside.collapsed{right:16px;top:calc(16px + env(safe-area-inset-top,0px));bottom:auto}
     .hint{display:none}
+    .zoom{bottom:calc(54dvh + 12px)}
+    body.ph .zoom{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+    #toasts{bottom:calc(54dvh + 64px);max-width:calc(100vw - 32px)}
+    body.ph #toasts{bottom:68px}
+    aside button,.zoom button{min-height:40px}
+    .swb{width:32px;height:32px}
+    aside{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   }
 </style>
 </head>
@@ -120,6 +132,7 @@
     </div>
     <div class="card" id="myColCard" style="display:none"><h3>Choisis ta couleur (définitif)</h3><div id="mySw" class="sw"></div></div>
     <div id="evt"></div>
+    <div class="card" id="srch"><input type="text" id="q" placeholder="🔍 Rechercher un pays…" autocomplete="off"><ul id="qres"></ul></div>
     <div class="card" id="sel"><h3>Pays</h3><div class="mut">Clique un pays sur le globe.</div></div>
     <div class="card">
       <h3>Roue de la fortune</h3>
@@ -204,6 +217,10 @@
   const base=id=>id==="LUN"?1000000:Math.round((40+hash(id)%260)*(BIG.includes(id)?2.2:1));
   const today=()=>new Date().toLocaleDateString("sv-SE");
   const fmtM=m=>String(m).replace(".",",");
+  const ISO2={},enN={};
+  {const t="AFG AF ALB AL DZA DZ ASM AS AND AD AGO AO AIA AI ATG AG ARG AR ARM AM ABW AW AUS AU AUT AT AZE AZ BHS BS BHR BH BGD BD BRB BB BLR BY BEL BE BLZ BZ BEN BJ BMU BM BTN BT BOL BO BIH BA BWA BW BRA BR VGB VG BRN BN BGR BG BFA BF BDI BI KHM KH CMR CM CAN CA CPV CV CYM KY CAF CF TCD TD CHL CL CHN CN COL CO COM KM COG CG COD CD COK CK CRI CR CIV CI HRV HR CUB CU CUW CW CYP CY CZE CZ DNK DK DJI DJ DMA DM DOM DO ECU EC EGY EG SLV SV GNQ GQ ERI ER EST EE ETH ET FLK FK FRO FO FJI FJ FIN FI FRA FR PYF PF GAB GA GMB GM GEO GE DEU DE GHA GH GRC GR GRL GL GRD GD GUM GU GTM GT GIN GN GNB GW GUY GY HTI HT HND HN HUN HU ISL IS IND IN IDN ID IRN IR IRQ IQ IRL IE ISR IL ITA IT JAM JM JPN JP JOR JO KAZ KZ KEN KE KIR KI PRK KP KOR KR KWT KW KGZ KG LAO LA LVA LV LBN LB LSO LS LBR LR LBY LY LIE LI LTU LT LUX LU MKD MK MDG MG MWI MW MYS MY MDV MV MLI ML MLT MT MHL MH MRT MR MUS MU MEX MX FSM FM MDA MD MCO MC MNG MN MNE ME MAR MA MOZ MZ MMR MM NAM NA NRU NR NPL NP NLD NL NCL NC NZL NZ NIC NI NER NE NGA NG NIU NU MNP MP NOR NO OMN OM PAK PK PLW PW PSE PS PAN PA PNG PG PRY PY PER PE PHL PH POL PL PRT PT PRI PR QAT QA ROU RO RUS RU RWA RW KNA KN LCA LC VCT VC WSM WS SMR SM STP ST SAU SA SEN SN SRB RS SYC SC SLE SL SGP SG SXM SX SVK SK SVN SI SLB SB SOM SO ZAF ZA SSD SS ESP ES LKA LK SDN SD SUR SR SWZ SZ SWE SE CHE CH SYR SY TWN TW TJK TJ TZA TZ THA TH TLS TL TGO TG TON TO TTO TT TUN TN TUR TR TKM TM TCA TC TUV TV UGA UG UKR UA ARE AE GBR GB USA US URY UY UZB UZ VUT VU VAT VA VEN VE VNM VN VIR VI YEM YE ZMB ZM ZWE ZW ESH EH ATA AQ MSR MS SPM PM KOS XK XKX XK GLP GP MTQ MQ REU RE MYT YT GUF GF MAF MF BLM BL WLF WF ATF TF HKG HK MAC MO".split(" ");for(let i=0;i<t.length;i+=2)ISO2[t[i]]=t[i+1]}
+  let DN=null;try{DN=new Intl.DisplayNames(["fr"],{type:"region"})}catch(e){}
+  const frName=(id,en)=>{const c=ISO2[id];if(!DN||!c)return en;try{const n=DN.of(c);return n&&n!==c?n:en}catch(e){return en}};
 
   if(typeof Datamap==="undefined"){$("#loginMsg").textContent="Impossible de charger le globe (bibliothèques bloquées).";return;}
 
@@ -321,32 +338,33 @@
   /* ---------- Panneau ---------- */
   $("#toggleAside").onclick=function(){
     const hidden=$("#sidebar").classList.toggle("hidden");
-    this.classList.toggle("collapsed",hidden);
+    this.classList.toggle("collapsed",hidden);document.body.classList.toggle("ph",hidden);
     this.textContent=hidden?"Afficher le panneau":"Masquer le panneau";
     fit();
   };
 
   /* ---------- Globe ---------- */
   const offset=()=>(window.innerWidth>800&&!$("#sidebar").classList.contains("hidden"))?-185:0;
+  const lay=(w,h)=>{const vh=h*((innerWidth<=800&&!$("#sidebar").classList.contains("hidden"))?.46:1);return {x:w/2+offset(),y:vh/2,r:Math.min(w,vh)/2*.95}};
   map=new Datamap({
     element:$("#globe"),scope:"world",fills:{defaultFill:LAND_COLOR},
     geographyConfig:{highlightOnHover:false,popupOnHover:false,borderColor:BORDER_COLOR,borderWidth:.6},
     setProjection:function(el){
       const w=el.offsetWidth,h=el.offsetHeight;
-      proj=d3.geo.orthographic().clipAngle(90).rotate([-5,-35]).translate([w/2+offset(),h/2]).scale(Math.min(w,h)/2*.95);
+      const Z=lay(w,h);proj=d3.geo.orthographic().clipAngle(90).rotate([-5,-35]).translate([Z.x,Z.y]).scale(Z.r);
       path=d3.geo.path().projection(proj);
       return {path:path,projection:proj};
     }
   });
   map.svg.insert("path",":first-child").datum({type:"Sphere"}).attr("class","sphere");
   const subs=map.svg.selectAll(".datamaps-subunit");
-  subs.each(d=>{if(d.id&&d.id.length===3&&d.properties&&d.properties.name)names[d.id]=d.properties.name});
+  subs.each(d=>{if(d.id&&d.id.length===3&&d.properties&&d.properties.name){names[d.id]=frName(d.id,d.properties.name);enN[d.id]=d.properties.name}});
 
   function redraw(){map.svg.selectAll("path.sphere,.datamaps-subunit").attr("d",path)}
   function fit(){
     const el=$("#globe"),w=el.offsetWidth,h=el.offsetHeight;
     map.svg.attr("width",w).attr("height",h);
-    proj.translate([w/2+offset(),h/2]).scale(Math.min(w,h)/2*.95*k);
+    const Z=lay(w,h);proj.translate([Z.x,Z.y]).scale(Z.r*k);
     redraw();
     moonTick();
   }
@@ -362,7 +380,7 @@
     tip.style.display="block";tip.style.left=(e.clientX+14)+"px";tip.style.top=(e.clientY+14)+"px";
     tip.innerHTML="<b>"+esc(names[d.id]||"?")+"</b><br>"+(o?esc(nameOf(o)):"Libre")+" · "+eur(price(d.id));
   }).on("mouseout",()=>{tip.style.display="none"})
-    .on("click",d=>{if(moved>4||!names[d.id])return;sel=d.id;paint();ui()});
+    .on("click",d=>{if(moved>4||!names[d.id])return;sel=d.id;paint();ui();if(innerWidth<=800)$("#sel").scrollIntoView({block:"nearest",behavior:"smooth"})});
 
   map.svg.call(d3.behavior.drag()
     .on("dragstart",()=>{moved=0})
@@ -407,7 +425,7 @@
           ph=proj.rotate()[1]*Math.PI/180,
           ca=Math.cos(mAng),sa=Math.sin(mAng),
           px=ca,py=sa*Math.sin(ph),z=-sa*Math.cos(ph),
-          L=Math.max(40,$("#globe").offsetHeight/2*.96-mr),
+          L=Math.max(40,c[1]*.96-mr),
           x=c[0]+Ro*px,
           y=c[1]+L*Math.tanh(Ro*py/L),
           s=mr*(1+.25*z)/10;
@@ -655,6 +673,30 @@
     if(ownerOf(sel)===uid){const id=sel;askConfirm("Vendre "+names[id]+" pour "+eur(r2(price(id)/2))+" ?").then(ok=>{if(ok&&sel===id)sell()})}
     else buy();
   });
+
+  /* ---------- Recherche de pays ---------- */
+  const norm=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const feat={};subs.each(d=>{if(d.id)feat[d.id]=d});
+  let qRes=[];
+  function qRender(){
+    const v=norm($("#q").value.trim()),ul=$("#qres");
+    if(!v){qRes=[];ul.innerHTML="";return}
+    qRes=Object.keys(names).filter(id=>norm(names[id]).includes(v)||(enN[id]&&norm(enN[id]).includes(v))||id.toLowerCase()===v)
+      .sort((a,b)=>(norm(names[b]).startsWith(v)-norm(names[a]).startsWith(v))||names[a].localeCompare(names[b],"fr")).slice(0,6);
+    ul.innerHTML=qRes.length?qRes.map(id=>{const o=ownerOf(id);return '<li data-id="'+id+'"><span>'+esc(names[id])+'</span><span class="mut">'+(o?esc(nameOf(o)):"Libre")+" · "+eur(price(id))+"</span></li>"}).join(""):'<li class="mut">Aucun résultat</li>';
+  }
+  function qPick(id){
+    if(!id)return;sel=id;paint();ui();$("#q").value="";qRender();$("#q").blur();
+    if(innerWidth<=800)$("#sel").scrollIntoView({block:"nearest",behavior:"smooth"});
+    const f=feat[id];if(!f)return; // la Lune n'a pas de position sur le globe
+    const c=d3.geo.centroid(f),a=d3.geo.area(f),tk=a<5e-4?6:a<3e-3?4:a<2e-2?2.5:1,
+          ri=d3.interpolate(proj.rotate(),[-c[0],Math.max(-85,Math.min(85,-c[1]))]),ki=d3.interpolateNumber(k,Math.max(k,tk)),t0=performance.now();
+    idleUntil=Date.now()+8000;
+    (function step(){const x=Math.min(1,(performance.now()-t0)/700),e=x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;proj.rotate(ri(e));k=ki(e);fit();if(x<1)requestAnimationFrame(step)})();
+  }
+  $("#qres").onclick=e=>{const li=e.target.closest("li[data-id]");if(li)qPick(li.dataset.id)};
+  $("#q").addEventListener("input",qRender);
+  $("#q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();qPick(qRes[0])}else if(e.key==="Escape"){$("#q").value="";qRender();$("#q").blur()}});
 
   /* ---------- Revenu quotidien ---------- */
   function daily(){
