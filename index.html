@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v18]</title>
+<title>GeoBet — Conquiers le monde [v19]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -68,6 +68,12 @@
   .swc{width:30px;height:28px;padding:0;border:0;background:none;cursor:pointer}
   #alock input{width:100%;box-sizing:border-box}
   #msgBox{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:15;max-width:min(480px,90vw);background:#0b1220f5;border:1px solid var(--gold);border-radius:12px;padding:12px 14px;display:none}
+  #tuto{position:fixed;inset:0;z-index:40;display:none}
+  #tHole{position:fixed;box-sizing:border-box;border:2px solid var(--gold);border-radius:14px;box-shadow:0 0 0 9999px rgba(5,9,18,.82);transition:all .35s ease;pointer-events:none}
+  #tBox{position:fixed;width:min(340px,calc(100vw - 24px));box-sizing:border-box;background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:14px;box-shadow:0 10px 40px #000a;display:flex;flex-direction:column;gap:8px;transition:left .35s ease,top .35s ease}
+  #tTitle{font-weight:700;font-size:16px;color:var(--gold)}
+  #tTxt{font-size:13px;line-height:1.5}
+  #tBox .row{justify-content:flex-end}#tNum{margin-right:auto}
   #adm .q{padding:4px 8px;font-size:12px}
   #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
   body[class*="fx-"] #wheelWrap{filter:drop-shadow(0 0 14px var(--gl));animation:glow 2s ease-in-out infinite}
@@ -144,7 +150,7 @@
         <label class="mut"><input type="checkbox" id="rp"> Supprimer aussi les pseudos</label>
         <button class="danger" id="areset">Tout remettre à zéro</button></div>
     </div>
-    <div class="row"><button id="admOpen" style="display:none">🔒 Administration</button><button id="reset">Recommencer à zéro</button><button id="logout" style="display:none">Se déconnecter</button></div>
+    <div class="row"><button id="admOpen" style="display:none">🔒 Administration</button><button id="tutoBtn">❓ Tutoriel</button><button id="reset">Recommencer à zéro</button><button id="logout" style="display:none">Se déconnecter</button></div>
   </aside>
 </div>
 <div id="login"><div class="card">
@@ -477,6 +483,64 @@
   }
   requestAnimationFrame(fxLoop);
 
+  /* ---------- Tutoriel ---------- */
+  const TUTO=[
+    {t:"Bienvenue sur GeoBet 🌍",x:"Conquiers les pays du globe, deviens le plus riche et prends le contrôle de continents entiers. Voici un tour rapide de l’écran."},
+    {el:"globe",t:"Le globe",x:"Glisse pour le faire tourner, utilise la molette ou les boutons + et − pour zoomer. Clique sur un pays pour le sélectionner."},
+    {el:"#money",t:"Ton argent",x:"Tu commences avec 100 €. Tu reçois ensuite 100 € chaque jour à minuit, plus les revenus de tes pays."},
+    {el:"#sel",demo:1,t:"Conquérir, racheter, vendre",x:"Un pays libre se conquiert à son prix. Pour racheter le pays d’un autre joueur, tu paies le double de son dernier prix et il encaisse tout. Si tu vends à la banque, tu récupères la moitié du prix payé."},
+    {el:"#sel",demo:1,t:"Protéger un pays",x:"Sur un pays qui t’appartient, « Protéger » coûte 10 % de sa valeur et empêche tout rachat pendant 15 minutes. Un contour bleu clair le signale sur le globe."},
+    {el:"#wheel",t:"La roue de la fortune",x:"Choisis une mise et tourne : les gains vont de ×0 à ×4. Tu peux tout perdre, joue prudemment. Certains événements modifient les gains."},
+    {el:"#conts",t:"Revenus et continents",x:"Chaque pays te rapporte 1 % de sa valeur par jour. Si tu possèdes tous les pays d’un continent, ses pays rapportent 2 %."},
+    {el:".moon",t:"La Lune 🌙",x:"Elle orbite autour de la Terre dans le plan de l’équateur. Elle coûte 1 000 000 € et rapporte 2 000 € par jour. Clique dessus pour la sélectionner."},
+    {el:"#log",t:"Journal et événements",x:"Le journal montre ce que font les autres joueurs. Des événements saisonniers et des catastrophes naturelles (séisme, tsunami, éruption…) modifient les prix et les gains pendant un temps limité."},
+    {t:"À toi de jouer !",x:"Commence par cliquer sur un pays peu cher. Tu pourras rouvrir ce tutoriel avec le bouton « ❓ Tutoriel » en bas du panneau."}
+  ];
+  const tuto=document.createElement("div");tuto.id="tuto";
+  tuto.innerHTML='<div id="tHole"></div><div id="tBox"><div id="tTitle"></div><div id="tTxt"></div><div class="row"><span class="mut" id="tNum"></span><button id="tSkip">Passer</button><button id="tPrev">Précédent</button><button class="primary" id="tNext">Suivant</button></div></div>';
+  document.body.appendChild(tuto);
+  let ti=0,tOn=false,tSel=null;
+  function tuRect(st){
+    if(st.el==="globe"){const c=proj.translate(),R=proj.scale();return {left:c[0]-R,top:c[1]-R,width:2*R,height:2*R}}
+    if(!st.el)return null;
+    const e=$(st.el);if(!e)return null;
+    const t=(e.closest&&e.closest(".card"))||e;
+    if(t.closest("aside"))t.scrollIntoView({block:"center"});
+    const r=t.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};
+  }
+  function showT(){
+    const st=TUTO[ti],W=innerWidth,H=innerHeight,h=$("#tHole"),b=$("#tBox");
+    if(st.demo&&!sel){sel="FRA";paint();ui()}
+    mHover=st.el===".moon";
+    $("#tTitle").textContent=st.t;$("#tTxt").textContent=st.x;$("#tNum").textContent=(ti+1)+" / "+TUTO.length;
+    $("#tPrev").style.visibility=ti?"visible":"hidden";$("#tNext").textContent=ti===TUTO.length-1?"Terminer":"Suivant";
+    const r=tuRect(st),bw=b.offsetWidth,bh=b.offsetHeight;let x,y;
+    if(r){Object.assign(h.style,{left:r.left-8+"px",top:r.top-8+"px",width:r.width+16+"px",height:r.height+16+"px",borderColor:""})}
+    else Object.assign(h.style,{left:W/2+"px",top:H/2+"px",width:"0px",height:"0px",borderColor:"transparent"});
+    if(!r){x=(W-bw)/2;y=(H-bh)/2}
+    else if(r.left>bw+36){x=r.left-bw-18;y=Math.max(12,Math.min(H-bh-12,r.top))}
+    else if(r.top+r.height+bh+24<H){x=Math.max(12,Math.min(W-bw-12,r.left));y=r.top+r.height+16}
+    else if(r.top>bh+24){x=Math.max(12,Math.min(W-bw-12,r.left));y=r.top-bh-16}
+    else{x=12;y=H-bh-12}
+    b.style.left=x+"px";b.style.top=y+"px";
+  }
+  function startTuto(){
+    if(tOn||!ready)return;
+    tOn=true;ti=0;tSel=sel;
+    if($("#sidebar").classList.contains("hidden"))$("#toggleAside").click();
+    tuto.style.display="block";setTimeout(showT,350);
+  }
+  function endTuto(){
+    if(!tOn)return;tOn=false;tuto.style.display="none";mHover=false;sel=tSel;paint();ui();
+    try{localStorage.setItem("geobet-tuto-"+uid,"1")}catch(e){}
+  }
+  $("#tNext").onclick=()=>{if(ti>=TUTO.length-1)endTuto();else{ti++;showT()}};
+  $("#tPrev").onclick=()=>{if(ti>0){ti--;showT()}};
+  $("#tSkip").onclick=endTuto;
+  $("#tutoBtn").onclick=startTuto;
+  addEventListener("keydown",e=>{if(tOn&&e.key==="Escape")endTuto()});
+  addEventListener("resize",()=>{if(tOn)showT()});
+
   /* ---------- Revenu quotidien ---------- */
   function daily(){
     if(!ready||!me||dailyBusy)return;
@@ -644,7 +708,7 @@
       enter();
     }catch(e){bad("Inscription impossible (droits d’écriture requis).");$("#go").disabled=false}
   }
-  function enter(){ready=true;$("#login").style.display="none";daily();paint();ui();fit();onMsg(AM)}
+  function enter(){ready=true;$("#login").style.display="none";daily();paint();ui();fit();onMsg(AM);try{if(!localStorage.getItem("geobet-tuto-"+uid))setTimeout(startTuto,700)}catch(e){}}
   $("#go").onclick=register;
   $("#pseudo").addEventListener("keydown",e=>{if(e.key==="Enter")register()});
 
