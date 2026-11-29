@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v21]</title>
+<title>GeoBet — Conquiers le monde [v22]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -128,7 +128,7 @@
         <button id="half">½</button><button id="dbl">×2</button><button id="all">Tout</button>
         <button class="primary" id="spin" style="margin-left:auto">Tourner</button>
       </div>
-      <div class="mut" style="margin-top:6px">Gains possibles : ×0, ×0,5, ×1, ×1,5, ×2, ×3, ×4.</div>
+      <div class="mut" style="margin-top:6px">Gains possibles : ×0, ×0,5, ×1,5, ×2, ×3, ×4.</div>
     </div>
     <div class="card"><h3>Continents · revenu ×2 si complet</h3><ul id="conts"></ul></div>
     <div class="card"><h3>Classement</h3><ul id="board"></ul></div>
@@ -192,7 +192,7 @@
 <script>
 (function(){
   const BIG=["USA","CHN","RUS","IND","BRA","CAN","AUS","DEU","FRA","GBR","JPN","ITA","ESP","MEX","IDN","SAU","ARG","ZAF","TUR","KOR"];
-  const MULT=[0,1.5,2,0.5,3,0,2,1,4,1.5,0,2];
+  const MULT=[0,1.5,2,0.5,3,0,2,0.5,4,1.5,0,2];
   const MCOL={0:"#7a1f2b",0.5:"#c2742a",1:"#56627f",1.5:"#2b8a78",2:"#2f9e6b",3:"#1f8fa8",4:"#d4a017"};
   const LAND_COLOR="#1e3354",BORDER_COLOR="#3b5278";
   const $=s=>document.querySelector(s);
