@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GeoBet — Conquiers le monde [v27]</title>
+<title>GeoBet — Conquiers le monde [v28]</title>
 <style>
   :root{--bg:#050912;--panel:#0f1626e6;--card:#151e33;--line:#243152;--tx:#e8ecf6;--mut:#8d99b8;--gold:#f5c542;--red:#ff5d6c;--grn:#3ddc97;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   html,body{height:100%;width:100%;margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -130,6 +130,7 @@
       <div class="mut">Joueur : <b id="who" style="color:var(--tx)">—</b></div>
       <div class="money" id="money">0 €</div>
       <div class="mut">+100 € chaque jour · prochain gain dans <b id="next">--:--:--</b></div>
+      <div class="mut">Prochain événement (11 h / 19 h) : <b id="nxev">--</b></div>
       <div class="mut">Revenus de tes pays : <b id="inc" style="color:var(--grn)">+0 €</b> / jour</div>
     </div>
     <div class="card" id="myColCard" style="display:none"><h3>Choisis ta couleur (définitif)</h3><div id="mySw" class="sw"></div></div>
@@ -226,7 +227,7 @@
 
   if(typeof Datamap==="undefined"){$("#loginMsg").textContent="Impossible de charger le globe (bibliothèques bloquées).";return;}
 
-  let db=null,uid=null,me=null,P={},C={},J=[],ready=false,EV=null,AM=null,admin=false,owner=false,lastMsg=0,evtWas=false;
+  let db=null,uid=null,me=null,P={},C={},J=[],ready=false,EV=null,EVraw=null,AM=null,admin=false,owner=false,lastMsg=0,evtWas=false;
   try{lastMsg=+localStorage.getItem("geobet-msg")||0}catch(e){}
   let sel=null,map,proj,path,k=1,moved=0,idleUntil=0,spinning=false,rot=0,names={},dailyBusy=false;
 
@@ -248,6 +249,22 @@
     nucleaire:{name:"☢️ Hiver nucléaire",desc:"Conquêtes −50 %, revenus des pays −50 %",cm:.5,wb:1,im:.5}
   };
   const GL={soldes:"#7fb8ff",inflation:"#ff5d6c",roue:"#f5c542",fete:"#f783ac",seisme:"#c2742a",tsunami:"#2a9df4",volcan:"#ff5a1f",meteo:"#ffd27a",ouragan:"#8fb4e0",aurore:"#3ddc97",nucleaire:"#c9d36a"};
+  /* Événements programmés : 11 h et 19 h (heure de Paris), 15 minutes, tirage identique pour tous les joueurs */
+  const SLOTS=[11,19],DUR=15,POOL=Object.keys(EVENTS).filter(k=>k!=="nucleaire");
+  const PF=new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  function paris(){const o={};PF.formatToParts(new Date()).forEach(x=>o[x.type]=x.value);return {d:o.year+"-"+o.month+"-"+o.day,h:+o.hour%24,m:+o.minute,s:+o.second}}
+  function slotNow(){const p=paris();return SLOTS.includes(p.h)&&p.m<DUR?p.d+"-"+p.h:null}
+  function sched(){
+    const id=slotNow();if(!id||(EVraw&&EVraw.skip===id))return null;
+    const p=paris(),k=POOL[hash(id)%POOL.length],e=EVENTS[k];
+    return {k:k,cm:e.cm,wb:e.wb,im:e.im??1,until:Date.now()+(DUR*60-(p.m*60+p.s))*1000,sched:true};
+  }
+  function syncEV(){EV=(EVraw&&EVraw.until>Date.now()&&EVENTS[EVraw.k])?EVraw:sched()}
+  function nextEv(){
+    const p=paris();let best=1e9;
+    SLOTS.forEach(h=>{let d=h*60-(p.h*60+p.m);if(d<=0)d+=1440;best=Math.min(best,d*60-p.s)});
+    return best;
+  }
   const CATA=["seisme","tsunami","volcan","meteo","ouragan","aurore"];
   const opt=k=>'<option value="'+k+'">'+EVENTS[k].name+'</option>';
   $("#aevt").innerHTML='<optgroup label="Saisonniers">'+["soldes","inflation","roue","fete"].map(opt).join("")+'</optgroup><optgroup label="Catastrophes naturelles">'+CATA.map(opt).join("")+'</optgroup><optgroup label="Nucléaire">'+opt("nucleaire")+'</optgroup>';
@@ -260,7 +277,7 @@
     const a=$("#astat");if(!a)return;const on=evtActive();$("#astop").disabled=!on;$("#aext").disabled=!on;
     if(!on){a.textContent="Aucun événement actif.";return}
     const t=Math.max(0,Math.floor((EV.until-Date.now())/1000));
-    a.innerHTML="Actif : <b>"+EVENTS[EV.k].name+"</b> — "+evDesc()+" · reste "+Math.floor(t/3600)+" h "+Math.floor(t%3600/60)+" min "+t%60+" s";
+    a.innerHTML="Actif"+(EV.sched?" (programmé)":"")+" : <b>"+EVENTS[EV.k].name+"</b> — "+evDesc()+" · reste "+Math.floor(t/3600)+" h "+Math.floor(t%3600/60)+" min "+t%60+" s";
   }
   function cost0(id){if(ownerOf(id)===uid)return null;return C[id]&&C[id].p?Math.ceil(C[id].p*2):base(id)}
   function cost(id){const c=cost0(id);return c==null?null:Math.ceil(c*cmult())}
@@ -288,7 +305,7 @@
     if(!evtActive()){b.style.display="none";return}
     const e=EVENTS[EV.k],t=Math.max(0,Math.floor((EV.until-Date.now())/1000)),h=Math.floor(t/3600),mi=Math.floor(t%3600/60);
     b.style.display="block";b.style.borderColor=GL[EV.k]||"";
-    b.innerHTML="<b>"+e.name+"</b> — "+evDesc()+'<br><span class="mut">Fin dans '+(h>=24?Math.floor(h/24)+" j "+h%24+" h":h+" h "+mi+" min")+"</span>";
+    b.innerHTML="<b>"+(EV.sched?"⏰ ":"")+e.name+"</b> — "+evDesc()+'<br><span class="mut">Fin dans '+(h>=24?Math.floor(h/24)+" j "+h%24+" h":h+" h "+mi+" min")+"</span>";
   }
   function onMsg(m){
     if(!ready||!m||!m.ts||m.ts<=lastMsg||Date.now()-m.ts>864e5)return;
@@ -622,7 +639,7 @@
     {el:"#wheel",t:"La roue de la fortune",x:"Choisis une mise et tourne : les gains vont de ×0 à ×4. Tu peux tout perdre, joue prudemment. Certains événements modifient les gains."},
     {el:"#conts",t:"Revenus et continents",x:"Chaque pays te rapporte 1 % de sa valeur par jour. Si tu possèdes tous les pays d’un continent, ses pays rapportent 2 %."},
     {el:".moon",t:"La Lune 🌙",x:"Elle orbite autour de la Terre dans le plan de l’équateur. Elle coûte 1 000 000 € et rapporte 2 000 € par jour. Clique dessus pour la sélectionner."},
-    {el:"#log",t:"Journal et événements",x:"Le journal montre ce que font les autres joueurs. Des événements saisonniers et des catastrophes naturelles (séisme, tsunami, éruption…) modifient les prix et les gains pendant un temps limité."},
+    {el:"#log",t:"Journal et événements",x:"Le journal montre ce que font les autres joueurs. Des événements saisonniers et des catastrophes naturelles (séisme, tsunami, éruption…) modifient les prix et les gains pendant un temps limité. Un événement aléatoire de 15 minutes a lieu chaque jour à 11 h et à 19 h (heure de Paris)."},
     {t:"À toi de jouer !",x:"Commence par cliquer sur un pays peu cher. Tu pourras rouvrir ce tutoriel avec le bouton « ❓ Tutoriel » en bas du panneau. Le bouton 🔊 en bas à gauche règle la musique et les sons."}
   ];
   const tuto=document.createElement("div");tuto.id="tuto";
@@ -796,10 +813,13 @@
   }
 
   function tickClock(){
+    syncEV();
     const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);
     const s=Math.floor((m-n)/1000),p=v=>String(v).padStart(2,"0");
     $("#next").textContent=p(Math.floor(s/3600))+":"+p(Math.floor(s%3600/60))+":"+p(s%60);
     const a=evtActive();if(a!==evtWas){evtWas=a;ui()}
+    const nx=nextEv(),cur=slotNow();
+    $("#nxev").textContent=(cur?"en cours · puis ":"")+Math.floor(nx/3600)+" h "+String(Math.floor(nx%3600/60)).padStart(2,"0")+" min";
     renderEvt();daily();
     const e=$("#shT");if(e&&sel)e.textContent=fmtL(shLeft(sel));
     const sc=Object.keys(C).filter(id=>shLeft(id)>0).length+(sel&&shLeft(sel)>0?1000:0);
@@ -947,7 +967,7 @@
   };
   $("#astop").onclick=async()=>{
     if(!admin||!evtActive())return;const nm=EVENTS[EV.k].name;
-    try{await db.doc("admin/event").set({k:EV.k,cm:1,wb:1,until:0});await adminLog("a mis fin à l’événement "+nm);toast("Événement arrêté","g")}catch(x){denied(x)}
+    try{await db.doc("admin/event").set({k:EV.k,cm:1,wb:1,until:0,skip:slotNow()||""});await adminLog("a mis fin à l’événement "+nm);toast("Événement arrêté","g")}catch(x){denied(x)}
   };
   $("#agiftgo").onclick=async()=>{
     const a=Math.floor(+$("#agift").value);if(!admin||!(a>=1)||!(await askConfirm("Offrir "+eur(a)+" à chaque joueur ?")))return;
@@ -986,7 +1006,7 @@
       db.collection("countries").onSnapshot(s=>{C={};s.docs.forEach(d=>{C[d.id]=d.data()});paint();ui()},e=>fail("Lecture impossible — "+errT(e)));
       db.collection("journal").orderBy("ts","desc").limit(60).onSnapshot(s=>{J=s.docs.map(d=>d.data());ui()},()=>{});
       db.collection("admin").onSnapshot(s=>{
-        EV=null;s.docs.forEach(d=>{if(d.id==="event")EV=d.data();if(d.id==="msg")AM=d.data()});
+        EVraw=null;s.docs.forEach(d=>{if(d.id==="event")EVraw=d.data();if(d.id==="msg")AM=d.data()});syncEV();
         evtWas=evtActive();onMsg(AM);ui();
       },e=>toast("Lecture des événements impossible — "+errT(e),"r"));
       db.collection("players").onSnapshot(s=>{
