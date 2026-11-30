@@ -23,9 +23,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['n', 'm', 'd', 'c'])
         && request.resource.data.n is string
         && request.resource.data.n.size() >= 2 && request.resource.data.n.size() <= 16
-        && request.resource.data.m == 100
-        // plus de création de compte invité : connexion Google obligatoire
-        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+        && request.resource.data.m == 100;
       allow update: if isAdmin()
         // le joueur : pseudo et couleur définitifs une fois choisis
         || (signed() && request.auth.uid == u
